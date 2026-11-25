@@ -87,8 +87,24 @@ export function formatPatientSaveError(error: any, contextInfo?: string): Format
     };
   }
 
-  // 3) Duplicate Record Error (Email / Phone)
-  if (rawMsg.includes("already exists") || rawMsg.includes("email")) {
+  // 3) Email / phone problems. Decide from what the server actually said, not from the field name alone: any message that
+  // merely contained "email" (for example "email cannot be empty") used to be reported as "another record has this email".
+  const lowerMsg = rawMsg.toLowerCase();
+  const mentionsEmail = lowerMsg.includes("email") || lowerMsg.includes("e-posta");
+  const mentionsPhone = lowerMsg.includes("contactnumber") || lowerMsg.includes("phone");
+  const isDuplicate = /already exists|already has|must be unique|already in use|already taken/.test(lowerMsg);
+
+  if (isDuplicate && mentionsPhone && !mentionsEmail) {
+    return {
+      title: "Kayıt Güncellenemedi",
+      isValidationError: true,
+      userMessage: "Girilen telefon numarasına sahip başka bir kayıt bulunmaktadır.",
+      nextAction: "Lütfen telefon numarasını kontrol edip tekrar deneyin.",
+    };
+  }
+
+  // A bare "already exists" has always been shown as an email clash; a duplicate that names no field ("must be unique") is not guessed at.
+  if (isDuplicate && (mentionsEmail || lowerMsg.includes("already exists"))) {
     return {
       title: "Kayıt Güncellenemedi",
       isValidationError: true,
@@ -97,12 +113,21 @@ export function formatPatientSaveError(error: any, contextInfo?: string): Format
     };
   }
 
-  if (rawMsg.includes("already has this phone") || rawMsg.includes("contactNumber")) {
+  if (mentionsEmail && /cannot be empty|at least 1|is required|required field/.test(lowerMsg)) {
     return {
       title: "Kayıt Güncellenemedi",
       isValidationError: true,
-      userMessage: "Girilen telefon numarasına sahip başka bir kayıt bulunmaktadır.",
-      nextAction: "Lütfen telefon numarasını kontrol edip tekrar deneyin.",
+      userMessage: "E-posta alanı boş olarak kaydedilemedi.",
+      nextAction: "Geçerli bir e-posta adresi yazın ya da e-posta alanını hiç doldurmadan tekrar kaydedin.",
+    };
+  }
+
+  if (mentionsEmail && /valid email|invalid|must be a valid/.test(lowerMsg)) {
+    return {
+      title: "Kayıt Güncellenemedi",
+      isValidationError: true,
+      userMessage: "Girdiğiniz e-posta adresi geçerli bir formatta değil.",
+      nextAction: "Lütfen e-posta adresini kontrol edip tekrar deneyin.",
     };
   }
 

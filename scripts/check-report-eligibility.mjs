@@ -7,10 +7,12 @@
 // the hospitalisation / ER check (6-month look-back), modified BMI is a ready value in mg/dl.
 import {
   evaluateReportEligibility,
+  evaluateReportDocumentData,
   flcStatusFromRatio,
   suggestReportNumber,
   hospitalizationWindow,
 } from "../src/lib/reportEligibility.ts";
+import { formatPatientSaveError } from "../src/utils/errorUtils.ts";
 
 const verbose = process.argv.includes("--verbose");
 
@@ -180,6 +182,82 @@ for (const [today, want] of cases) {
   expectEq(`bugun ${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`, suggestReportNumber("2025-01-10", today), want);
 }
 expectEq("baslangic tarihi yok", suggestReportNumber(null, day(2026, 1, 10)), 1);
+
+// With a last-report date the suggestion is the number after that report, so an early or late renewal is not mis-numbered.
+console.log("\n== Rapor numarasi onerisi: son rapor tarihi varsa onun ardindan (ilk rapor 10.01.2025) ==");
+const sug = (today, last) => suggestReportNumber("2025-01-10", today, last);
+expectEq("zamaninda: 3. rapor 10.07.2025, bugun 10.10.2025", sug(day(2025, 10, 10), "2025-07-10"), 4);
+expectEq("erken yenileme: 2. rapor 10.04.2025, bugun 20.05.2025", sug(day(2025, 5, 20), "2025-04-10"), 3);
+expectEq("  ayni gun son rapor olmadan takvimden (eski davranis)", sug(day(2025, 5, 20), undefined), 2);
+expectEq("gec yenileme: 2. rapor 10.04.2025, bugun 15.09.2025", sug(day(2025, 9, 15), "2025-04-10"), 3);
+expectEq("  ayni gun son rapor olmadan takvimden (eski davranis)", sug(day(2025, 9, 15), undefined), 4);
+expectEq("ilk rapor yeni verildi (son rapor = baslangic)", sug(day(2025, 1, 10), "2025-01-10"), 2);
+expectEq("son rapor slotundan 1 ay gec: 4. rapor 10.11.2025", sug(day(2026, 1, 10), "2025-11-10"), 5);
+expectEq("son rapor saat dilimli metin (T00:00:00.000Z)", sug(day(2025, 10, 10), "2025-07-10T00:00:00.000Z"), 4);
+expectEq("son rapor baslangictan once -> takvimden", sug(day(2025, 7, 10), "2024-12-01"), 3);
+expectEq("gecersiz son rapor tarihi -> takvimden", sug(day(2025, 7, 10), "abc"), 3);
+expectEq("son rapor null -> takvimden", sug(day(2025, 7, 10), null), 3);
+expectEq("baslangic yok, son rapor var -> 1", suggestReportNumber(null, day(2025, 7, 10), "2025-04-10"), 1);
+
+// Patient save errors: say what the server said (an empty / malformed email used to be reported as "another record has this email").
+console.log("\n== Hasta kayit hatasi cevirisi (formatPatientSaveError) ==");
+const realConsoleError = console.error;
+function saveErr(raw) {
+  console.error = () => {}; // the formatter logs the raw error for developers
+  try { return formatPatientSaveError(new Error(raw), "check"); } finally { console.error = realConsoleError; }
+}
+function expectMsg(raw, mustHave, mustNotHave) {
+  const r = saveErr(raw);
+  const ok = r.userMessage.includes(mustHave) && (!mustNotHave || !r.userMessage.includes(mustNotHave));
+  ok ? pass++ : bad++;
+  console.log(`${ok ? "OK  " : "FAIL"} ${raw.padEnd(40)} -> ${r.userMessage}`);
+}
+expectMsg("email cannot be empty", "boş olarak kaydedilemedi", "başka bir kayıt");
+expectMsg("email must be a valid email", "geçerli bir formatta değil", "başka bir kayıt");
+expectMsg("Another doctor already has this email address", "e-posta adresine sahip başka bir kayıt");
+expectMsg("A patient with this email already exists", "e-posta adresine sahip başka bir kayıt");
+expectMsg("Something already exists", "e-posta adresine sahip başka bir kayıt");
+expectMsg("Another doctor already has this phone number", "telefon numarasına sahip başka bir kayıt");
+expectMsg("contactNumber must be unique", "telefon numarasına sahip başka bir kayıt");
+expectMsg("This attribute must be unique", "Kaydetme işlemi sırasında bir hata oluştu", "başka bir kayıt");
+expectMsg("contactNumber is a required field", "Kaydetme işlemi sırasında bir hata oluştu", "başka bir kayıt");
+expectMsg("Failed to fetch", "iletişim hatası");
+expectMsg("Forbidden", "yetkiniz bulunmamaktadır");
+expectMsg("boom", "Kaydetme işlemi sırasında bir hata oluştu");
+const cardio = saveErr("Primary Cardiologist is required");
+expectEq("birincil kardiyolog eksik -> eksik alan listesi", cardio.missingFields && cardio.missingFields.length === 1 ? "evet" : "hayir", "evet");
+
+// Not SUT rules: what the PDF itself needs. Treatment Details for every report; the echo block for the first report only,
+// so renewals (report 2+, e.g. Report Tracker patients) are not blocked by the diagnosis work-up.
+console.log("\n== Rapor belgesi verisi (SUT disi): Treatment Details + ilk raporda eko ==");
+const echoFull = { echoEfValue: "55", echoPwValue: "12", echoLaValue: "42", echoSddValue: "Grade I" };
+function expectDoc(id, reportNo, cf, details, wantCodes) {
+  const issues = evaluateReportDocumentData(cf, details, reportNo);
+  const codes = issues.map((i) => i.code).sort();
+  const want = [...wantCodes].sort();
+  const ok = JSON.stringify(codes) === JSON.stringify(want);
+  ok ? pass++ : bad++;
+  console.log(`${ok ? "OK  " : "FAIL"} ${id.padEnd(38)} rapor ${reportNo} -> [${codes.join(", ")}]${ok ? "" : `  beklenen: [${want.join(", ")}]`}`);
+  if (verbose) for (const i of issues) console.log(`       - (${i.kind}) ${i.message}`);
+  return issues;
+}
+expectDoc("ilk rapor: eko + tedavi notu tam", 1, echoFull, "tedavi notu", []);
+expectDoc("ilk rapor: eko yok", 1, {}, "tedavi notu", ["doc_echo"]);
+const partial = expectDoc("ilk rapor: eko kismen dolu", 1, { echoEfValue: "55", echoSddValue: "Grade I" }, "tedavi notu", ["doc_echo"]);
+expectEq("  mesajda yalniz eksik alanlar (PW, LA)", partial[0] && partial[0].message.includes("eksik: PW, LA.") ? "evet" : "hayir", "evet");
+expectDoc("ilk rapor: tedavi notu yok", 1, echoFull, "", ["doc_treatment"]);
+expectDoc("ilk rapor: ikisi de yok", 1, {}, undefined, ["doc_echo", "doc_treatment"]);
+expectDoc("2. rapor: eko yok, not var -> sorun yok", 2, {}, "tedavi notu", []);
+expectDoc("3. rapor: eko yok, not var -> sorun yok", 3, {}, "tedavi notu", []);
+expectDoc("5. rapor: eko yok, not var -> sorun yok", 5, {}, "tedavi notu", []);
+expectDoc("8. rapor: eko yok, not var -> sorun yok", 8, {}, "tedavi notu", []);
+expectDoc("2. rapor: tedavi notu yok", 2, {}, "", ["doc_treatment"]);
+expectDoc("2. rapor: tedavi notu yalniz bosluk", 2, {}, "   \n ", ["doc_treatment"]);
+expectDoc("2. rapor: tedavi notu null", 2, {}, null, ["doc_treatment"]);
+expectDoc("gecersiz rapor no 0 -> ilk rapor gibi", 0, {}, "not", ["doc_echo"]);
+expectDoc("gecersiz rapor no NaN -> ilk rapor gibi", Number.NaN, {}, "not", ["doc_echo"]);
+expectDoc("rapor no 1,9 -> 1", 1.9, {}, "not", ["doc_echo"]);
+expectDoc("rapor no 2,7 -> 2", 2.7, {}, "not", []);
 
 console.log(`\nOZET: ${pass} gecti, ${bad} kaldi`);
 process.exit(bad ? 1 : 0);

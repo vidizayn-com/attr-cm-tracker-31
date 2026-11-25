@@ -27,6 +27,7 @@ import { addMonths } from 'date-fns';
 import { validatePatientFormData, PatientFormData, ClinicalFindings, defaultClinicalFindings, defaultRedFlags, PATIENT_TYPE_OPTIONS, calculateCurrentTreatmentMonth } from "@/lib/patientSchema";
 import {
   evaluateReportEligibility,
+  evaluateReportDocumentData,
   suggestReportNumber,
   reportLabel,
   normalizeHemStatus,
@@ -161,9 +162,6 @@ export default function PatientDetails() {
 
   const [showNtProBnpChart, setShowNtProBnpChart] = useState(false);
   const [showGfrChart, setShowGfrChart] = useState(false);
-
-  const [showMissingReportDialog, setShowMissingReportDialog] = useState(false);
-  const [missingFieldsList, setMissingFieldsList] = useState<string[]>([]);
 
   // SUT 4.2.70 report-criteria dialog: which report is being issued + live eligibility result.
   const [showReportDialog, setShowReportDialog] = useState(false);
@@ -408,7 +406,9 @@ export default function PatientDetails() {
         firstName: fn,
         lastName: ln,
         gender: gd,
-        email: em,
+        // Email is optional at registration. Strapi rejects an empty string ("email cannot be empty"), which made every Save fail
+        // for a patient without an email (shown as "another record has this email"), so an empty value is simply not sent.
+        email: em || undefined,
         contactNumber: cn,
 
         dateOfBirth: draft.dateOfBirth || undefined,
@@ -578,43 +578,6 @@ export default function PatientDetails() {
     }
   };
 
-  const getMissingReportFields = (p: any): string[] => {
-    if (!p) return ["Patient data missing"];
-    const cf: ClinicalFindings = p.clinicalFindings ?? defaultClinicalFindings;
-    const missing: string[] = [];
-
-    // Cardiology
-    if (!cf.echoEfValue || !cf.echoIvsValue || !cf.echoPwValue || !cf.echoSddValue || !cf.echoLaValue) {
-      missing.push("Kardiyoloji (Eko Bulguları)");
-    }
-    // Nuclear Medicine
-    if (!cf.nmBoneScintigraphyGrade) {
-      missing.push("Nükleer Tıp (Sintigrafi Sonucu)");
-    }
-    // Genetics
-    if (!cf.geneticsAnomaly) {
-      missing.push("Genetik (Test Sonucu)");
-    }
-    // Hematology
-    if (!cf.hemSerumImmunofixation) {
-      missing.push("Hematoloji (Serum İmmünfiksasyon Elektroforezi)");
-    }
-    if (!cf.hemUrineImmunofixation) {
-      missing.push("Hematoloji (İdrar İmmünfiksasyon Elektroforezi)");
-    }
-    if (!cf.hemFreeLightChain) {
-      missing.push("Hematoloji (Serbest Hafif Zincir Analizi)");
-    }
-
-    // Treatment Details is required before a report can be generated
-    const treatmentDetails = String(p.treatmentDetails ?? "").trim();
-    if (!treatmentDetails) {
-      missing.push("Treatment Details is required before the report can be generated.");
-    }
-
-    return missing;
-  };
-
   const generateDiagnosisSummary = (p: any) => {
     if (!p) return "";
     const cf: ClinicalFindings = p.clinicalFindings ?? defaultClinicalFindings;
@@ -709,14 +672,9 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
     const targetPatient = draft ?? patient;
     if (!targetPatient) return;
 
-    const missing = getMissingReportFields(targetPatient);
-    if (missing.length > 0) {
-      setMissingFieldsList(missing);
-      setShowMissingReportDialog(true);
-      return;
-    }
-
-    setReportNo(suggestReportNumber((targetPatient as any).treatmentStartDate));
+    // Everything that can block a report (SUT criteria + the data the PDF needs) is listed in the dialog for the
+    // chosen report number, so the old pre-check that demanded every test for every report is gone.
+    setReportNo(suggestReportNumber(targetPatient.treatmentStartDate, new Date(), targetPatient.lastReportDate));
     setShowReportDialog(true);
   };
 
@@ -725,8 +683,11 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
     if (!targetPatient) return;
 
     // Hard block (SUT 4.2.70): re-check right before generating, independent of the dialog state.
-    const cfNow: ClinicalFindings = (targetPatient as any).clinicalFindings ?? defaultClinicalFindings;
-    if (!evaluateReportEligibility(cfNow, reportNo).eligible) {
+    const cfNow: ClinicalFindings = targetPatient.clinicalFindings ?? defaultClinicalFindings;
+    const blockedNow =
+      !evaluateReportEligibility(cfNow, reportNo).eligible ||
+      evaluateReportDocumentData(cfNow, targetPatient.treatmentDetails, reportNo).length > 0;
+    if (blockedNow) {
       toast.error("Rapor çıkarılamaz: kriterler sağlanmıyor.");
       return;
     }
@@ -755,26 +716,38 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
       const today = new Date();
       const nextDate = addMonths(today, REPORT_RENEWAL_PERIOD_MONTHS);
+      const reportDateIso = today.toISOString().split('T')[0];
 
       const payload: Partial<StrapiPatient> = {
-        lastReportDate: today.toISOString().split('T')[0],
+        lastReportDate: reportDateIso,
         reportDeadline: nextDate.toISOString().split('T')[0],
         statu: "Follow Up",
       };
 
-      updatePatientByAnyId(String(targetPatient.id), payload).then((updated) => {
-        if (updated) {
-           toast.success("Rapor başarıyla kaydedildi! Hasta Rapor Takibine (Follow Up) aktarıldı.");
-           if (draft) {
-             setDraft({ 
-               ...draft, 
-               lastReportDate: payload.lastReportDate, 
-               reportDeadline: payload.reportDeadline,
-               statu: "Follow Up"
-             } as any);
-           }
-        }
-      });
+      // The first report starts the treatment: seed what later reports are counted from (report-number suggestion,
+      // the 9th-15th-month window of the 5th report, treatment reminders). Patient Type and Treatment Start Date are
+      // only shown once a patient is "Follow Up", so without this a patient reported in the system would reach the
+      // Report Tracker with no start date. Only empty values are filled; an entered start date or type is kept.
+      if (reportNo === 1) {
+        if (!String(targetPatient.treatmentStartDate ?? "").trim()) payload.treatmentStartDate = reportDateIso;
+        if (!String(targetPatient.patientType ?? "").trim()) payload.patientType = "new";
+      }
+
+      updatePatientByAnyId(String(targetPatient.id), payload)
+        .then((updated) => {
+          if (!updated) return;
+          toast.success("Rapor başarıyla kaydedildi! Hasta Rapor Takibine (Follow Up) aktarıldı.");
+          // Keep the saved copy in step with the draft. Edit and Cancel reset the draft from `patient`, and Save sends the
+          // whole draft, so a stale copy would put the old status and dates back on the next Save (the patient would
+          // drop out of the Report Tracker again).
+          const withReport = (m: UIModel | null): UIModel | null => (m ? { ...m, ...payload } : m);
+          setPatient(withReport);
+          setDraft(withReport);
+        })
+        .catch((err) => {
+          console.error("[PatientDetails] report PDF created but the patient update failed:", err);
+          toast.error("PDF oluşturuldu ancak rapor tarihi hasta kaydına yazılamadı. Sayfayı yenileyip hasta durumunu kontrol edin.");
+        });
 
     } catch (e) {
       console.error(e);
@@ -847,10 +820,13 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
   const rf: RedFlagSymptoms = (draft as any).redFlagSymptoms ?? defaultRedFlags;
   const setCF = (patch: Partial<ClinicalFindings>) => setDraft({ ...draft, clinicalFindings: { ...cf, ...patch } } as any);
 
-  // SUT 4.2.70 eligibility for the report number picked in the "Rapor oluştur" dialog.
+  // SUT 4.2.70 eligibility for the report number picked in the "Rapor oluştur" dialog, plus the data the PDF itself needs
+  // (Treatment Details always, the echo block for the first report only). Both are listed together as blockers.
   const eligibility = evaluateReportEligibility(cf, reportNo);
-  const firstReportDate = (draft as any).treatmentStartDate;
-  const suggestedReportNo = suggestReportNumber(firstReportDate);
+  const reportBlockers = [...eligibility.issues, ...evaluateReportDocumentData(cf, draft.treatmentDetails, reportNo)];
+  const canGenerateReport = reportBlockers.length === 0;
+  const firstReportDate = draft.treatmentStartDate;
+  const suggestedReportNo = suggestReportNumber(firstReportDate, new Date(), draft.lastReportDate);
   // 5th report: the hospitalisation / ER question covers the 6 months before it (month 9 to month 15 of the schedule).
   const hospWindow = hospitalizationWindow(firstReportDate);
   const fmtDay = (d: Date) => d.toLocaleDateString("tr-TR");
@@ -1216,22 +1192,26 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                     );
                   })()}
 
-                  <div>
-                    <div className="text-xs text-slate-500 mb-1 flex items-center gap-1.5">
-                      Treatment Details
-                      <span className="text-xs font-normal text-slate-400">(required before the report can be generated)</span>
-                      <FieldTooltip text="Free-text notes about the patient's treatment, included in the generated PDF report." />
-                    </div>
-                    <Textarea
-                      value={safeText((draft as any).treatmentDetails)}
-                      disabled={!isEditing}
-                      onChange={(e) => setDraft({ ...draft, treatmentDetails: e.target.value } as any)}
-                      placeholder="Enter treatment-related information to include in the patient report"
-                      className="min-h-24"
-                    />
-                  </div>
                 </>
               )}
+
+              {/* Treatment Details is needed before ANY report can be generated, and the report can be started from every status,
+                  so it is shown for every patient. It used to sit inside the "Follow Up" block above, which left a New /
+                  Diagnostic Process patient no way to fill it in before the first report. */}
+              <div>
+                <div className="text-xs text-slate-500 mb-1 flex items-center gap-1.5">
+                  Treatment Details
+                  <span className="text-xs font-normal text-slate-400">(required before the report can be generated)</span>
+                  <FieldTooltip text="Free-text notes about the patient's treatment, included in the generated PDF report." />
+                </div>
+                <Textarea
+                  value={safeText((draft as any).treatmentDetails)}
+                  disabled={!isEditing}
+                  onChange={(e) => setDraft({ ...draft, treatmentDetails: e.target.value } as any)}
+                  placeholder="Enter treatment-related information to include in the patient report"
+                  className="min-h-24"
+                />
+              </div>
 
               {/* Report Date - shown for Follow_Up patients */}
               {safeText((draft as any).statu) === "Follow Up" && reportDate && (
@@ -1893,7 +1873,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   const st = flcStatusFromRatio(ratio, gfrNow);
                   return (
                     <div className={`text-xs mt-1 ${st === "Normal" ? "text-emerald-600" : "text-red-600"}`}>
-                      SUT result: {st} (abnormal if &lt; 0.25 or &gt; {gfrNow !== null && gfrNow < 45 ? "= 2.0 (GFR < 45)" : "1.62"})
+                      SUT result: {st} (abnormal if &lt; 0.25 or {gfrNow !== null && gfrNow < 45 ? "≥ 2.0 (GFR < 45)" : "> 1.62"})
                     </div>
                   );
                 })()}
@@ -2088,28 +2068,6 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
           </DialogContent>
         </Dialog>
 
-        {/* Missing Report Fields Dialog */}
-        <Dialog open={showMissingReportDialog} onOpenChange={setShowMissingReportDialog}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="text-amber-600 flex items-center gap-2">
-                Eksik Tetkikler
-              </DialogTitle>
-              <DialogDescription className="text-slate-600 mt-2">
-                PDF Raporu oluşturulması için testlerin tamamlanması bekleniyor. Lütfen aşağıdaki bölümlerden eksik bilgilerin girildiğinden emin olun:
-              </DialogDescription>
-            </DialogHeader>
-            <ul className="list-disc ml-5 mt-4 space-y-1 text-sm bg-amber-50 text-amber-800 p-4 rounded-xl border border-amber-200">
-              {missingFieldsList.map((m, i) => <li key={i}>{m}</li>)}
-            </ul>
-            <div className="flex justify-end mt-4">
-              <Button variant="outline" onClick={() => setShowMissingReportDialog(false)}>
-                Anladım
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-
         {/* Report number + SUT 4.2.70 criteria dialog (hard block: the report is not created while a criterion fails) */}
         <Dialog open={showReportDialog} onOpenChange={setShowReportDialog}>
           <DialogContent className="max-w-lg">
@@ -2133,13 +2091,20 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 </SelectContent>
               </Select>
               <div className="text-[11px] text-slate-500 mt-1">
-                Öneri: {reportLabel(suggestedReportNo)} (ilk rapor tarihine, yani Treatment Start Date'e göre, 3 ayda bir). Gerekirse değiştirin.
+                Öneri: {reportLabel(suggestedReportNo)} ({firstReportDate && draft.lastReportDate ? `son rapor ${isoToDdMmYyyy(String(draft.lastReportDate).split("T")[0])} tarihli, ` : ""}ilk rapor tarihine, yani Treatment Start Date'e göre, 3 ayda bir). Gerekirse değiştirin.
                 {reportNo === HOSPITALIZATION_CHECK_REPORT_NO &&
                   ` Bu raporda son 6 aydaki yatış ve IV diüretikli acil başvuru bilgisi de aranır (takvimin 9.–15. ayı${hospWindow ? `: ${fmtDay(hospWindow.from)} – ${fmtDay(hospWindow.to)}` : ""}).`}
               </div>
+              {!firstReportDate && (
+                <div className="text-[11px] text-amber-700 mt-1">
+                  {reportNo === 1
+                    ? "Treatment Start Date boş: rapor oluşturulunca bugünün tarihi ilk rapor tarihi (Treatment Start Date) olarak kaydedilir."
+                    : "Treatment Start Date (ilk rapor tarihi) boş. Rapor no önerisi ve 5. raporun tarih aralığı bu tarihe göre hesaplanır; rapor sonrası hasta kartından girin."}
+                </div>
+              )}
             </div>
 
-            {eligibility.eligible ? (
+            {canGenerateReport ? (
               <div className="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
                 Tüm kriterler sağlanıyor. Rapor oluşturulabilir.
               </div>
@@ -2147,7 +2112,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200">
                 <div className="text-red-700 font-semibold text-sm mb-1">Rapor çıkarılamaz</div>
                 <ul className="list-disc ml-5 space-y-1 text-sm text-red-800">
-                  {eligibility.issues.map((it) => (
+                  {reportBlockers.map((it) => (
                     <li key={it.code}>{it.message}</li>
                   ))}
                 </ul>
@@ -2162,7 +2127,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 Vazgeç
               </Button>
               <Button
-                disabled={!eligibility.eligible}
+                disabled={!canGenerateReport}
                 className="bg-[hsl(184,94%,34%)] hover:bg-[hsl(184,94%,28%)] text-white rounded-xl"
                 onClick={confirmGeneratePDF}
               >

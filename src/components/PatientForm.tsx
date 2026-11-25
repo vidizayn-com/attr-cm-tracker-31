@@ -6,7 +6,32 @@ import { Checkbox } from '@/components/ui/checkbox';
 import DateOfBirthSelect from '@/components/DateOfBirthSelect';
 import DateInputDdMmYyyy from '@/components/DateInputDdMmYyyy';
 import FieldTooltip from '@/components/FieldTooltip';
-import { getDefaultPatientFormData, defaultClinicalFindings, defaultRedFlags, PatientFormData, calculateAgeFromDob, calculateCurrentTreatmentMonth, PATIENT_TYPE_OPTIONS } from '@/lib/patientSchema';
+import { getDefaultPatientFormData, defaultClinicalFindings, defaultRedFlags, PatientFormData, ClinicalFindings, calculateAgeFromDob, calculateCurrentTreatmentMonth, PATIENT_TYPE_OPTIONS } from '@/lib/patientSchema';
+import { ATTRV_BASIS_OPTIONS, flcStatusFromRatio, parseNum } from '@/lib/reportEligibility';
+
+const SELECT_CLASS = 'h-10 px-3 rounded-xl bg-white border border-gray-200 focus:bg-white w-full outline-none text-sm';
+
+// Yes / No answer of the SUT 4.2.70 report criteria (stored as "Yes" | "No"; empty = not answered yet).
+const YesNoField: React.FC<{ value?: string; disabled?: boolean; onChange: (value: string) => void }> = ({ value, disabled, onChange }) => (
+  <select disabled={disabled} value={value || ''} onChange={(e) => onChange(e.target.value)} className={SELECT_CLASS}>
+    <option value="">Select</option>
+    <option value="Yes">Yes</option>
+    <option value="No">No</option>
+  </select>
+);
+
+// What the typed kappa/lambda ratio means under the SUT (abnormal if < 0.25 or > 1.62; with GFR < 45 abnormal from 2.0).
+const FlcRatioHint: React.FC<{ ratioText?: string; gfrText?: string }> = ({ ratioText, gfrText }) => {
+  const ratio = parseNum(ratioText);
+  if (ratio === null) return null;
+  const gfr = parseNum(gfrText);
+  const status = flcStatusFromRatio(ratio, gfr);
+  return (
+    <div className={`text-xs mt-1 ${status === 'Normal' ? 'text-emerald-600' : 'text-red-600'}`}>
+      SUT result: {status} (abnormal if &lt; 0.25 or {gfr !== null && gfr < 45 ? '≥ 2.0 (GFR < 45)' : '> 1.62'})
+    </div>
+  );
+};
 
 export type DoctorOption = {
   documentId: string;
@@ -77,6 +102,20 @@ const PatientForm: React.FC<PatientFormProps> = ({
         clinicalFindings: {
           ...(current.clinicalFindings || defaultClinicalFindings),
           [key]: value,
+        },
+      };
+    });
+  };
+
+  // Typed multi-field update: used where one input changes more than one finding (genetics -> ATTRv basis, FLC ratio -> FLC status).
+  const updateClinicalFindings = (patch: Partial<ClinicalFindings>) => {
+    setFormData((prev) => {
+      const current = prev || getDefaultPatientFormData();
+      return {
+        ...current,
+        clinicalFindings: {
+          ...(current.clinicalFindings || defaultClinicalFindings),
+          ...patch,
         },
       };
     });
@@ -592,7 +631,13 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <select
                 disabled={disabled}
                 value={clinical.geneticsAnomaly || ''}
-                onChange={(e) => updateClinicalFinding('geneticsAnomaly', e.target.value)}
+                onChange={(e) =>
+                  updateClinicalFindings({
+                    geneticsAnomaly: e.target.value,
+                    // The basis only applies to ATTRv; drop it when the result changes to anything else.
+                    ...(e.target.value !== 'ATTRv' ? { attrvBasis: '' } : {}),
+                  })
+                }
                 className="h-10 px-3 rounded-xl bg-white border border-gray-200 focus:bg-white w-full outline-none text-sm"
               >
                 <option value="">Select Anomaly</option>
@@ -602,6 +647,24 @@ const PatientForm: React.FC<PatientFormProps> = ({
                 <option value="Pending">Pending</option>
               </select>
             </div>
+            {clinical.geneticsAnomaly === 'ATTRv' && (
+              <div className="md:col-span-2 xl:col-span-3">
+                <label className="block text-gray-700 font-semibold mb-1 text-sm">
+                  ATTRv basis (SUT 4.2.70) <span className="text-xs font-normal text-slate-400">— required for the first report</span>
+                </label>
+                <select
+                  disabled={disabled}
+                  value={clinical.attrvBasis || ''}
+                  onChange={(e) => updateClinicalFindings({ attrvBasis: e.target.value })}
+                  className={SELECT_CLASS}
+                >
+                  <option value="">Select basis</option>
+                  {ATTRV_BASIS_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Serum Immunofixation</label>
               <select
@@ -643,6 +706,155 @@ const PatientForm: React.FC<PatientFormProps> = ({
                 <option value="Abnormal">Abnormal</option>
                 <option value="Not Done">Not Done</option>
               </select>
+            </div>
+            <div>
+              <label className="block text-gray-700 font-semibold mb-1 text-sm">Plasma Capillary Protein Electrophoresis</label>
+              <select
+                disabled={disabled}
+                value={clinical.hemPlasmaElectrophoresis || ''}
+                onChange={(e) => updateClinicalFindings({ hemPlasmaElectrophoresis: e.target.value })}
+                className={SELECT_CLASS}
+              >
+                <option value="">Select Status</option>
+                <option value="Normal">Normal</option>
+                <option value="Abnormal">Abnormal</option>
+                <option value="Not Done">Not Done</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-gray-700 font-semibold mb-1 text-sm">
+                FLC kappa/lambda ratio <span className="text-xs font-normal text-slate-400">(optional)</span>
+              </label>
+              <Input
+                disabled={disabled}
+                value={clinical.flcRatio || ''}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  const ratio = parseNum(raw);
+                  // The ratio decides the status (SUT 4.2.70 (1)(b)(1)); keep the Free Light Chain dropdown in sync.
+                  updateClinicalFindings(
+                    ratio !== null
+                      ? { flcRatio: raw, hemFreeLightChain: flcStatusFromRatio(ratio, parseNum(clinical.gfr30Value)) }
+                      : { flcRatio: raw }
+                  );
+                }}
+                placeholder="e.g. 0.89"
+                className="rounded-xl"
+              />
+              <FlcRatioHint ratioText={clinical.flcRatio} gfrText={clinical.gfr30Value} />
+            </div>
+          </div>
+
+          <div className="flex items-start space-x-3 mt-4 p-3 bg-gray-50 rounded-xl">
+            <input
+              disabled={disabled}
+              type="checkbox"
+              checked={clinical.hematologistExcluded === 'Yes'}
+              onChange={(e) => updateClinicalFindings({ hematologistExcluded: e.target.checked ? 'Yes' : '' })}
+              className="w-5 h-5 flex-shrink-0 mt-0.5"
+            />
+            <div>
+              <span className="font-semibold text-sm sm:text-base">Hematology specialist excluded monoclonal gammopathy</span>
+              <div className="text-xs text-slate-500 mt-0.5">
+                SUT 4.2.70 (1)(c): tick only if a result above is Abnormal and a hematology specialist excluded monoclonal gammopathy.
+                A test marked "Not Done" still blocks the report.
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 4b. Report Criteria (SUT 4.2.70) — the values the PDF report is checked against */}
+      <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
+            <span className="text-xl sm:text-2xl">📑</span>
+            <span>Report Criteria (SUT 4.2.70)</span>
+          </CardTitle>
+          <p className="text-xs text-slate-500 mt-1">
+            The PDF report is issued only when every criterion for that report is met. First report: all criteria. Reports 2 and later:
+            GFR, severe liver failure, 6-minute walk, NYHA. 5th report (15th month): the same criteria plus no HF hospitalization and no
+            IV-diuretic ER visit in the last 6 months (month 9 to month 15). Enter what is known now; missing values can be added later from Patient Details.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-gray-700 font-semibold mb-1 text-sm">6-Minute Walk Distance (m) — must be &gt; 100</label>
+              <Input
+                disabled={disabled}
+                value={clinical.walk6mDistance || ''}
+                onChange={(e) => updateClinicalFindings({ walk6mDistance: e.target.value })}
+                placeholder="e.g. 180"
+                className="rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-gray-700 font-semibold mb-1 text-sm">NYHA Functional Class — must be I–III</label>
+              <select
+                disabled={disabled}
+                value={clinical.nyhaClass || ''}
+                onChange={(e) => updateClinicalFindings({ nyhaClass: e.target.value })}
+                className={SELECT_CLASS}
+              >
+                <option value="">Select Class</option>
+                <option value="I">I</option>
+                <option value="II">II</option>
+                <option value="III">III</option>
+                <option value="IV">IV</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-gray-700 font-semibold mb-1 text-sm">Severe Liver Failure — must be No (reports 2+)</label>
+              <YesNoField
+                disabled={disabled}
+                value={clinical.severeLiverFailure}
+                onChange={(v) => updateClinicalFindings({ severeLiverFailure: v })}
+              />
+            </div>
+            <div>
+              <label className="block text-gray-700 font-semibold mb-1 text-sm">Heart Failure Treatment in the Last Year (ICD-10) — Yes (first report)</label>
+              <YesNoField
+                disabled={disabled}
+                value={clinical.hfTreatmentLastYear}
+                onChange={(v) => updateClinicalFindings({ hfTreatmentLastYear: v })}
+              />
+            </div>
+            <div>
+              <label className="block text-gray-700 font-semibold mb-1 text-sm">Liver and/or Heart Transplant — must be No (first report)</label>
+              <YesNoField
+                disabled={disabled}
+                value={clinical.liverOrHeartTransplant}
+                onChange={(v) => updateClinicalFindings({ liverOrHeartTransplant: v })}
+              />
+            </div>
+            <div>
+              <label className="block text-gray-700 font-semibold mb-1 text-sm">
+                Modified BMI (mg/dl) = BMI × serum albumin, calculated by the physician — must be &gt; 600 (first report)
+              </label>
+              <Input
+                disabled={disabled}
+                value={clinical.modifiedBmi || ''}
+                onChange={(e) => updateClinicalFindings({ modifiedBmi: e.target.value })}
+                placeholder="e.g. 1250"
+                className="rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-gray-700 font-semibold mb-1 text-sm">HF Hospitalization, last 6 months (month 9–15) — must be No (5th report)</label>
+              <YesNoField
+                disabled={disabled}
+                value={clinical.hospitalizationLast6M}
+                onChange={(v) => updateClinicalFindings({ hospitalizationLast6M: v })}
+              />
+            </div>
+            <div>
+              <label className="block text-gray-700 font-semibold mb-1 text-sm">IV Diuretic ER Visit, last 6 months (month 9–15) — must be No (5th report)</label>
+              <YesNoField
+                disabled={disabled}
+                value={clinical.ivDiureticErLast6M}
+                onChange={(v) => updateClinicalFindings({ ivDiureticErLast6M: v })}
+              />
             </div>
           </div>
         </CardContent>

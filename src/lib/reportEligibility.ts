@@ -23,6 +23,10 @@
 //     looking back over the 6 months before it ("month 9 to month 15" of the schedule, see hospitalizationWindow);
 //   * modified BMI: the physician calculates it (BMI x serum albumin), enters the ready value and writes it
 //     in mg/dl on the report; the rule only compares that number with MBMI_MIN.
+//
+// Not a SUT rule, kept apart in evaluateReportDocumentData(): what the PDF itself needs (Treatment Details for
+// every report, the echo block for the first report only), so renewals of Report Tracker patients are not
+// blocked by the diagnosis work-up that SUT does not repeat every 3 months.
 
 export interface ReportCriteriaInput {
   ntProBnpValue?: string;
@@ -175,14 +179,25 @@ function addMonthsClamped(date: Date, months: number): Date {
 }
 
 /**
- * Suggested report number from the first-report date (= treatment start date): reports fall every 3 months
- * (0, 3, 6, 9, 12, ... months after the first report). The doctor confirms or changes the suggestion.
+ * Suggested report number. Reports are numbered in order and fall every 3 months from the first report (0, 3, 6, 9, 12, ...
+ * months after the first-report date = treatment start date). The doctor confirms or changes the suggestion.
+ *   - With a last-report date: the number after the last report. The last report's number is read from its date against the
+ *     schedule (a report up to about a month early or two months late still counts for its own slot), so an early or a late
+ *     renewal still gets the next number. A calendar count from today would give an early renewal the number that was
+ *     already issued and a late renewal one number too many.
+ *   - Without it (or with a last-report date before the first report): counted from the first-report date to today.
  */
-export function suggestReportNumber(firstReportDate: string | Date | null | undefined, today: Date = new Date()): number {
+export function suggestReportNumber(
+  firstReportDate: string | Date | null | undefined,
+  today: Date = new Date(),
+  lastReportDate?: string | Date | null,
+): number {
   const start = parseDateInput(firstReportDate);
   if (!start) return 1;
-  const elapsed = fullMonthsBetween(start, today);
-  return Math.max(1, Math.round(elapsed / REPORT_PERIOD_MONTHS) + 1);
+  const slotOf = (date: Date) => Math.max(1, Math.round(fullMonthsBetween(start, date) / REPORT_PERIOD_MONTHS) + 1);
+  const last = parseDateInput(lastReportDate);
+  if (last && last.getTime() >= start.getTime()) return slotOf(last) + 1;
+  return slotOf(today);
 }
 
 /**
@@ -314,4 +329,38 @@ export function evaluateReportEligibility(cf: ReportCriteriaInput, reportNo: num
   }
 
   return { reportNo: no, eligible: issues.length === 0, issues };
+}
+
+// ── Report document data (not SUT criteria) ──────────────────────────────────────────────────────
+export interface ReportDocumentInput {
+  echoEfValue?: string;
+  echoPwValue?: string;
+  echoLaValue?: string;
+  echoSddValue?: string;
+}
+
+/**
+ * What the generated PDF itself needs, kept apart from the SUT criteria (it never decides SUT eligibility):
+ *   - every report: Treatment Details (the free text printed in the PDF);
+ *   - first report only: the echocardiography block (EF, PW, LA, SDD; the wall / IVS value is already a SUT criterion).
+ * Reports 2 and later (the Report Tracker renewals) need only the follow-up criteria. The diagnosis work-up is not
+ * repeated every 3 months, so it is not demanded again; the check used before demanded it for every report.
+ */
+export function evaluateReportDocumentData(cf: ReportDocumentInput, treatmentDetails: unknown, reportNo: number): EligibilityIssue[] {
+  const no = Number.isFinite(reportNo) && reportNo >= 1 ? Math.floor(reportNo) : 1;
+  const issues: EligibilityIssue[] = [];
+
+  if (no === 1) {
+    const echo: [string, unknown][] = [["EF", cf.echoEfValue], ["PW", cf.echoPwValue], ["LA", cf.echoLaValue], ["SDD", cf.echoSddValue]];
+    const absent = echo.filter(([, v]) => !txt(v)).map(([name]) => name);
+    if (absent.length > 0) {
+      issues.push({ code: "doc_echo", kind: "missing", message: `Ekokardiyografi bulguları eksik: ${absent.join(", ")}. İlk raporda eko bulgularının tamamı girilmelidir.` });
+    }
+  }
+
+  if (!txt(treatmentDetails)) {
+    issues.push({ code: "doc_treatment", kind: "missing", message: "Treatment Details (tedavi bilgisi) girilmemiş. Rapora yazıldığı için doldurulmalıdır." });
+  }
+
+  return issues;
 }
