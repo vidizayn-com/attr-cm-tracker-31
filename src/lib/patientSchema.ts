@@ -28,6 +28,20 @@ export type ClinicalFindings = {
   hemSerumImmunofixation?: string;
   hemUrineImmunofixation?: string;
   hemFreeLightChain?: string;
+
+  // SUT 4.2.70 report criteria (see lib/reportEligibility.ts). Yes/No fields are "Yes" | "No" | "" (not entered).
+  hemPlasmaElectrophoresis?: string; // "Normal" | "Abnormal" | "Not Done"
+  flcRatio?: string; // kappa/lambda ratio; when entered it decides the free-light-chain status
+  walk6mDistance?: string; // 6-minute walk distance, metres
+  nyhaClass?: string; // "I" | "II" | "III" | "IV"
+  severeLiverFailure?: string;
+  hfTreatmentLastYear?: string;
+  liverOrHeartTransplant?: string;
+  modifiedBmi?: string; // BMI x serum albumin, calculated by the physician and entered as the ready value (mg/dl)
+  hospitalizationLast6M?: string;
+  ivDiureticErLast6M?: string;
+  hematologistExcluded?: string; // "Yes" when a hematology specialist excluded monoclonal gammopathy despite an abnormal result (SUT (1)(c))
+  attrvBasis?: string; // ATTRv only: "VUS-Biopsy" | "Pathogenic-Supportive" (see ATTRV_BASIS_OPTIONS in reportEligibility.ts)
 };
 
 export type RedFlagSymptoms = {
@@ -94,6 +108,18 @@ export const defaultClinicalFindings: ClinicalFindings = {
   hemSerumImmunofixation: "",
   hemUrineImmunofixation: "",
   hemFreeLightChain: "",
+  hemPlasmaElectrophoresis: "",
+  flcRatio: "",
+  walk6mDistance: "",
+  nyhaClass: "",
+  severeLiverFailure: "",
+  hfTreatmentLastYear: "",
+  liverOrHeartTransplant: "",
+  modifiedBmi: "",
+  hospitalizationLast6M: "",
+  ivDiureticErLast6M: "",
+  hematologistExcluded: "",
+  attrvBasis: "",
 };
 
 export const defaultRedFlags: RedFlagSymptoms = {

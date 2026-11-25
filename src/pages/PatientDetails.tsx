@@ -24,7 +24,19 @@ import DateOfBirthSelect from '@/components/DateOfBirthSelect';
 import FieldTooltip from '@/components/FieldTooltip';
 import { addMonths } from 'date-fns';
 
-import { validatePatientFormData, PatientFormData, defaultClinicalFindings, defaultRedFlags, PATIENT_TYPE_OPTIONS, calculateCurrentTreatmentMonth } from "@/lib/patientSchema";
+import { validatePatientFormData, PatientFormData, ClinicalFindings, defaultClinicalFindings, defaultRedFlags, PATIENT_TYPE_OPTIONS, calculateCurrentTreatmentMonth } from "@/lib/patientSchema";
+import {
+  evaluateReportEligibility,
+  suggestReportNumber,
+  reportLabel,
+  normalizeHemStatus,
+  effectiveFlcStatus,
+  flcStatusFromRatio,
+  parseNum as parseCriteriaNum,
+  hospitalizationWindow,
+  ATTRV_BASIS_OPTIONS,
+  HOSPITALIZATION_CHECK_REPORT_NO,
+} from "@/lib/reportEligibility";
 import { REPORT_RENEWAL_PERIOD_MONTHS, getTreatmentFollowUpInfo, formatMilestoneDateIso, TAFAMIDIS_CONTINUATION_REVIEW_MONTH, TAFAMIDIS_CONTINUATION_WARNING } from "@/lib/treatmentSchedule";
 import { formatPatientSaveError, getResponsibleRoleForField, FormattedErrorResult } from "@/utils/errorUtils";
 
@@ -51,37 +63,7 @@ import {
 } from "@/lib/strapi";
 import { strapiGet, strapiPut, strapiPost } from "@/lib/strapiClient";
 
-type ClinicalFindings = {
-  lvh12: boolean;
-  lvh12Value: string;
-
-  ntProBnp: boolean;
-  ntProBnpValue: string;
-  bnpValue: string;
-
-  ef40: boolean;
-  ef40Value: string;
-
-  gfr30: boolean;
-  gfr30Value: string;
-
-  age65: boolean;
-  age65Value: string;
-
-  // Cardiology Echo
-  echoEfValue?: string;
-  echoIvsValue?: string;
-  echoPwValue?: string;
-  echoSddValue?: string;
-  echoLaValue?: string;
-
-  // Additional Specialties
-  nmBoneScintigraphyGrade?: string;
-  geneticsAnomaly?: string;
-  hemSerumImmunofixation?: string;
-  hemUrineImmunofixation?: string;
-  hemFreeLightChain?: string;
-};
+// ClinicalFindings comes from the shared schema (@/lib/patientSchema) so the SUT report-criteria fields stay in one place.
 
 type RedFlagSymptoms = {
   ecgHypovoltage: boolean;
@@ -100,6 +82,42 @@ type RedFlagSymptoms = {
 // defaultClinicalFindings / defaultRedFlags come from the shared import above (identical shape).
 
 const safeText = (v: any) => (v === undefined || v === null ? "" : String(v));
+
+const HEM_OPTIONS = ["Normal", "Abnormal", "Not Done"];
+
+// Hematology result dropdown (same options as the registration form). A legacy free-text value stays
+// visible so the doctor can re-select it; the report rules treat unknown text as "not recognised".
+function HemSelect({ value, disabled, onChange }: { value?: string; disabled: boolean; onChange: (v: string) => void }) {
+  const v = safeText(value).trim();
+  const legacy = v && !HEM_OPTIONS.includes(v) ? v : null;
+  return (
+    <Select disabled={disabled} value={v || undefined} onValueChange={onChange}>
+      <SelectTrigger className="w-full h-10 border-slate-200">
+        <SelectValue placeholder="Select Status" />
+      </SelectTrigger>
+      <SelectContent>
+        {HEM_OPTIONS.map((o) => (
+          <SelectItem key={o} value={o}>{o}</SelectItem>
+        ))}
+        {legacy && <SelectItem value={legacy}>{legacy} (old entry, please re-select)</SelectItem>}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function YesNoSelect({ value, disabled, onChange }: { value?: string; disabled: boolean; onChange: (v: string) => void }) {
+  return (
+    <Select disabled={disabled} value={safeText(value) || undefined} onValueChange={onChange}>
+      <SelectTrigger className="w-full h-10 border-slate-200">
+        <SelectValue placeholder="Select" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="Yes">Yes</SelectItem>
+        <SelectItem value="No">No</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}
 
 type UIModel = StrapiPatient & {
   clinicalFindings: ClinicalFindings;
@@ -146,6 +164,10 @@ export default function PatientDetails() {
 
   const [showMissingReportDialog, setShowMissingReportDialog] = useState(false);
   const [missingFieldsList, setMissingFieldsList] = useState<string[]>([]);
+
+  // SUT 4.2.70 report-criteria dialog: which report is being issued + live eligibility result.
+  const [showReportDialog, setShowReportDialog] = useState(false);
+  const [reportNo, setReportNo] = useState<number>(1);
 
   // Chart state
   const [gfrChartData, setGfrChartData] = useState<any[]>([]);
@@ -617,9 +639,25 @@ export default function PatientDetails() {
     const extraSpecialtyItems: string[] = [];
     if (cf.nmBoneScintigraphyGrade) extraSpecialtyItems.push(`Nuclear Med - Bone Scintigraphy (GRADE): ${cf.nmBoneScintigraphyGrade}`);
     if (cf.geneticsAnomaly) extraSpecialtyItems.push(`Genetics - Anomaly: ${cf.geneticsAnomaly}`);
+    const attrvBasisLabel = cf.geneticsAnomaly === "ATTRv" ? ATTRV_BASIS_OPTIONS.find((o) => o.value === cf.attrvBasis)?.label : undefined;
+    if (attrvBasisLabel) extraSpecialtyItems.push(`Genetics - ATTRv basis: ${attrvBasisLabel}`);
     if (cf.hemSerumImmunofixation) extraSpecialtyItems.push(`Hematology - Serum Immunofixation: ${cf.hemSerumImmunofixation}`);
     if (cf.hemUrineImmunofixation) extraSpecialtyItems.push(`Hematology - Urine Immunofixation: ${cf.hemUrineImmunofixation}`);
     if (cf.hemFreeLightChain) extraSpecialtyItems.push(`Hematology - Free Light Chain: ${cf.hemFreeLightChain}`);
+    if (cf.flcRatio) extraSpecialtyItems.push(`Hematology - FLC kappa/lambda ratio: ${cf.flcRatio}`);
+    if (cf.hemPlasmaElectrophoresis) extraSpecialtyItems.push(`Hematology - Plasma Capillary Protein Electrophoresis: ${cf.hemPlasmaElectrophoresis}`);
+    if (cf.hematologistExcluded === "Yes") extraSpecialtyItems.push("Hematology - Specialist excluded monoclonal gammopathy: Yes");
+
+    const yn = (v?: string) => (v === "Yes" ? "Yes" : v === "No" ? "No" : "");
+    const criteriaItems: string[] = [];
+    if (cf.walk6mDistance) criteriaItems.push(`6-minute walk distance: ${cf.walk6mDistance} m`);
+    if (cf.nyhaClass) criteriaItems.push(`NYHA functional class: ${cf.nyhaClass}`);
+    if (yn(cf.severeLiverFailure)) criteriaItems.push(`Severe liver failure: ${yn(cf.severeLiverFailure)}`);
+    if (yn(cf.hfTreatmentLastYear)) criteriaItems.push(`Heart failure treatment in the last year: ${yn(cf.hfTreatmentLastYear)}`);
+    if (yn(cf.liverOrHeartTransplant)) criteriaItems.push(`Liver and/or heart transplant: ${yn(cf.liverOrHeartTransplant)}`);
+    if (cf.modifiedBmi) criteriaItems.push(`Modified BMI (BMI x albumin): ${cf.modifiedBmi} mg/dl`);
+    if (yn(cf.hospitalizationLast6M)) criteriaItems.push(`HF hospitalization in the last 6 months: ${yn(cf.hospitalizationLast6M)}`);
+    if (yn(cf.ivDiureticErLast6M)) criteriaItems.push(`IV diuretic ER visit in the last 6 months: ${yn(cf.ivDiureticErLast6M)}`);
 
     if (rf.ecgHypovoltage) red.push("ECG hypovoltage");
     if (rf.pericardialEffusion) red.push("pericardial effusion");
@@ -646,6 +684,9 @@ ${echoItems.length ? echoItems.map((x) => `• ${x}`).join("\n") : "• -"}
 
 OTHER SPECIALTY FINDINGS:
 ${extraSpecialtyItems.length ? extraSpecialtyItems.map((x) => `• ${x}`).join("\n") : "• -"}
+
+REPORT CRITERIA (SUT 4.2.70):
+${criteriaItems.length ? criteriaItems.map((x) => `• ${x}`).join("\n") : "• -"}
 
 RED FLAG SYMPTOMS:
 ${red.length ? red.map((x) => `• ${x}`).join("\n") : "• -"}
@@ -675,6 +716,22 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
       return;
     }
 
+    setReportNo(suggestReportNumber((targetPatient as any).treatmentStartDate));
+    setShowReportDialog(true);
+  };
+
+  const confirmGeneratePDF = () => {
+    const targetPatient = draft ?? patient;
+    if (!targetPatient) return;
+
+    // Hard block (SUT 4.2.70): re-check right before generating, independent of the dialog state.
+    const cfNow: ClinicalFindings = (targetPatient as any).clinicalFindings ?? defaultClinicalFindings;
+    if (!evaluateReportEligibility(cfNow, reportNo).eligible) {
+      toast.error("Rapor çıkarılamaz: kriterler sağlanmıyor.");
+      return;
+    }
+    setShowReportDialog(false);
+
     try {
       generatePatientDiagnosisPdf({
         id: targetPatient.id,
@@ -691,6 +748,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         clinicalFindings: (targetPatient as any).clinicalFindings,
         redFlagSymptoms: (targetPatient as any).redFlagSymptoms,
         treatmentDetails: (targetPatient as any).treatmentDetails,
+        reportNo,
       });
 
       toast.success("PDF Raporu başarıyla oluşturuldu!");
@@ -787,6 +845,15 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
   const cf: ClinicalFindings = (draft as any).clinicalFindings ?? defaultClinicalFindings;
   const rf: RedFlagSymptoms = (draft as any).redFlagSymptoms ?? defaultRedFlags;
+  const setCF = (patch: Partial<ClinicalFindings>) => setDraft({ ...draft, clinicalFindings: { ...cf, ...patch } } as any);
+
+  // SUT 4.2.70 eligibility for the report number picked in the "Rapor oluştur" dialog.
+  const eligibility = evaluateReportEligibility(cf, reportNo);
+  const firstReportDate = (draft as any).treatmentStartDate;
+  const suggestedReportNo = suggestReportNumber(firstReportDate);
+  // 5th report: the hospitalisation / ER question covers the 6 months before it (month 9 to month 15 of the schedule).
+  const hospWindow = hospitalizationWindow(firstReportDate);
+  const fmtDay = (d: Date) => d.toLocaleDateString("tr-TR");
 
   const otherButtonsDisabled = isEditing;
 
@@ -1726,7 +1793,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 <Select
                   disabled={!isEditing}
                   value={cf.geneticsAnomaly || undefined}
-                  onValueChange={(val) => setDraft({ ...draft, clinicalFindings: { ...cf, geneticsAnomaly: val } } as any)}
+                  onValueChange={(val) => setCF({ geneticsAnomaly: val, ...(val !== "ATTRv" ? { attrvBasis: "" } : {}) })}
                 >
                   <SelectTrigger className="w-full h-10 border-slate-200">
                     <SelectValue placeholder="Select Result" />
@@ -1739,6 +1806,25 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   </SelectContent>
                 </Select>
               </div>
+              {cf.geneticsAnomaly === "ATTRv" && (
+                <div className="md:col-span-2">
+                  <div className="text-xs text-slate-500 mb-1">ATTRv basis (SUT 4.2.70) — required for the first report</div>
+                  <Select
+                    disabled={!isEditing}
+                    value={cf.attrvBasis || undefined}
+                    onValueChange={(val) => setCF({ attrvBasis: val })}
+                  >
+                    <SelectTrigger className="w-full h-10 border-slate-200">
+                      <SelectValue placeholder="Select basis" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ATTRV_BASIS_OPTIONS.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -1755,29 +1841,171 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <div className="text-xs text-slate-500 mb-1">Serum Immunofixation Electrophoresis</div>
-                <Input
-                  value={safeText(cf.hemSerumImmunofixation)}
+                <HemSelect
+                  value={cf.hemSerumImmunofixation}
                   disabled={!isEditing}
-                  onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, hemSerumImmunofixation: e.target.value } } as any)}
-                  placeholder="Enter findings..."
+                  onChange={(val) => setCF({ hemSerumImmunofixation: val })}
                 />
               </div>
               <div>
-                <div className="text-xs text-slate-500 mb-1">Urine Immunofixation Electrophoresis</div>
-                <Input
-                  value={safeText(cf.hemUrineImmunofixation)}
+                <div className="text-xs text-slate-500 mb-1">Urine Immunofixation Electrophoresis (24 h)</div>
+                <HemSelect
+                  value={cf.hemUrineImmunofixation}
                   disabled={!isEditing}
-                  onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, hemUrineImmunofixation: e.target.value } } as any)}
-                  placeholder="Enter findings..."
+                  onChange={(val) => setCF({ hemUrineImmunofixation: val })}
+                />
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 mb-1">Plasma Capillary Protein Electrophoresis</div>
+                <HemSelect
+                  value={cf.hemPlasmaElectrophoresis}
+                  disabled={!isEditing}
+                  onChange={(val) => setCF({ hemPlasmaElectrophoresis: val })}
                 />
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">Free Light Chain Analysis</div>
-                <Input
-                  value={safeText(cf.hemFreeLightChain)}
+                <HemSelect
+                  value={cf.hemFreeLightChain}
                   disabled={!isEditing}
-                  onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, hemFreeLightChain: e.target.value } } as any)}
-                  placeholder="Enter analysis..."
+                  onChange={(val) => setCF({ hemFreeLightChain: val })}
+                />
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 mb-1">FLC kappa/lambda ratio (optional)</div>
+                <Input
+                  value={safeText(cf.flcRatio)}
+                  disabled={!isEditing}
+                  placeholder="e.g. 0.89"
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    const ratio = parseCriteriaNum(raw);
+                    const patch: Partial<ClinicalFindings> = { flcRatio: raw };
+                    // The ratio decides the status (SUT 4.2.70 (1)(b)(1)); keep the dropdown in sync.
+                    if (ratio !== null) patch.hemFreeLightChain = flcStatusFromRatio(ratio, parseCriteriaNum(cf.gfr30Value));
+                    setCF(patch);
+                  }}
+                />
+                {(() => {
+                  const ratio = parseCriteriaNum(cf.flcRatio);
+                  if (ratio === null) return null;
+                  const gfrNow = parseCriteriaNum(cf.gfr30Value);
+                  const st = flcStatusFromRatio(ratio, gfrNow);
+                  return (
+                    <div className={`text-xs mt-1 ${st === "Normal" ? "text-emerald-600" : "text-red-600"}`}>
+                      SUT result: {st} (abnormal if &lt; 0.25 or &gt; {gfrNow !== null && gfrNow < 45 ? "= 2.0 (GFR < 45)" : "1.62"})
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+            <div className="flex items-start gap-3 mt-4">
+              <Checkbox
+                className="mt-0.5"
+                checked={cf.hematologistExcluded === "Yes"}
+                disabled={!isEditing}
+                onCheckedChange={(v) => setCF({ hematologistExcluded: v ? "Yes" : "" })}
+              />
+              <div>
+                <div className="text-sm text-slate-700">Hematology specialist excluded monoclonal gammopathy</div>
+                <div className="text-[11px] text-slate-500">
+                  SUT 4.2.70 (1)(c): tick only if a result above is Abnormal and a hematology specialist excluded monoclonal gammopathy.
+                  A test marked "Not Done" still blocks the report.
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ── Report Criteria (SGK SUT 4.2.70) ── */}
+        <Card className="rounded-2xl mt-6 border-amber-500/20 shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-amber-600 flex items-center gap-2">
+              <ClipboardList className="w-5 h-5" />
+              Report Criteria (SUT 4.2.70)
+            </CardTitle>
+            <div className="text-xs text-slate-500 mt-1">
+              The PDF report is issued only when every criterion for that report is met. First report: all criteria. Reports 2 and later:
+              GFR, severe liver failure, 6-minute walk, NYHA. 5th report (15th month): the same criteria plus no HF hospitalization and no
+              IV-diuretic ER visit in the last 6 months (month 9 to month 15).
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <div className="text-xs text-slate-500 mb-1">6-Minute Walk Distance (m) — must be &gt; 100</div>
+                <Input
+                  value={safeText(cf.walk6mDistance)}
+                  disabled={!isEditing}
+                  placeholder="e.g. 180"
+                  onChange={(e) => setCF({ walk6mDistance: e.target.value })}
+                />
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 mb-1">NYHA Functional Class — must be I–III</div>
+                <Select
+                  disabled={!isEditing}
+                  value={cf.nyhaClass || undefined}
+                  onValueChange={(val) => setCF({ nyhaClass: val })}
+                >
+                  <SelectTrigger className="w-full h-10 border-slate-200">
+                    <SelectValue placeholder="Select Class" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="I">I</SelectItem>
+                    <SelectItem value="II">II</SelectItem>
+                    <SelectItem value="III">III</SelectItem>
+                    <SelectItem value="IV">IV</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 mb-1">Severe Liver Failure — must be No (reports 2+)</div>
+                <YesNoSelect
+                  value={cf.severeLiverFailure}
+                  disabled={!isEditing}
+                  onChange={(val) => setCF({ severeLiverFailure: val })}
+                />
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 mb-1">Heart Failure Treatment in the Last Year (ICD-10) — Yes (first report)</div>
+                <YesNoSelect
+                  value={cf.hfTreatmentLastYear}
+                  disabled={!isEditing}
+                  onChange={(val) => setCF({ hfTreatmentLastYear: val })}
+                />
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 mb-1">Liver and/or Heart Transplant — must be No (first report)</div>
+                <YesNoSelect
+                  value={cf.liverOrHeartTransplant}
+                  disabled={!isEditing}
+                  onChange={(val) => setCF({ liverOrHeartTransplant: val })}
+                />
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 mb-1">Modified BMI (mg/dl) = BMI × serum albumin, calculated by the physician — must be &gt; 600 (first report)</div>
+                <Input
+                  value={safeText(cf.modifiedBmi)}
+                  disabled={!isEditing}
+                  placeholder="e.g. 1250"
+                  onChange={(e) => setCF({ modifiedBmi: e.target.value })}
+                />
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 mb-1">HF Hospitalization, last 6 months (month 9–15) — must be No (5th report)</div>
+                <YesNoSelect
+                  value={cf.hospitalizationLast6M}
+                  disabled={!isEditing}
+                  onChange={(val) => setCF({ hospitalizationLast6M: val })}
+                />
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 mb-1">IV Diuretic ER Visit, last 6 months (month 9–15) — must be No (5th report)</div>
+                <YesNoSelect
+                  value={cf.ivDiureticErLast6M}
+                  disabled={!isEditing}
+                  onChange={(val) => setCF({ ivDiureticErLast6M: val })}
                 />
               </div>
             </div>
@@ -1877,6 +2105,68 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             <div className="flex justify-end mt-4">
               <Button variant="outline" onClick={() => setShowMissingReportDialog(false)}>
                 Anladım
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Report number + SUT 4.2.70 criteria dialog (hard block: the report is not created while a criterion fails) */}
+        <Dialog open={showReportDialog} onOpenChange={setShowReportDialog}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Rapor oluştur</DialogTitle>
+              <DialogDescription className="text-slate-600 mt-2 text-sm leading-relaxed">
+                Raporun kaçıncı rapor olduğunu seçin. SUT 4.2.70 kriterleri buna göre denetlenir; kriterlerden biri sağlanmıyorsa rapor oluşturulamaz.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="mt-2">
+              <div className="text-xs text-slate-500 mb-1">Rapor no</div>
+              <Select value={String(reportNo)} onValueChange={(v) => setReportNo(Number(v))}>
+                <SelectTrigger className="w-full h-10 border-slate-200">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                    <SelectItem key={n} value={String(n)}>{reportLabel(n)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="text-[11px] text-slate-500 mt-1">
+                Öneri: {reportLabel(suggestedReportNo)} (ilk rapor tarihine, yani Treatment Start Date'e göre, 3 ayda bir). Gerekirse değiştirin.
+                {reportNo === HOSPITALIZATION_CHECK_REPORT_NO &&
+                  ` Bu raporda son 6 aydaki yatış ve IV diüretikli acil başvuru bilgisi de aranır (takvimin 9.–15. ayı${hospWindow ? `: ${fmtDay(hospWindow.from)} – ${fmtDay(hospWindow.to)}` : ""}).`}
+              </div>
+            </div>
+
+            {eligibility.eligible ? (
+              <div className="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+                Tüm kriterler sağlanıyor. Rapor oluşturulabilir.
+              </div>
+            ) : (
+              <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200">
+                <div className="text-red-700 font-semibold text-sm mb-1">Rapor çıkarılamaz</div>
+                <ul className="list-disc ml-5 space-y-1 text-sm text-red-800">
+                  {eligibility.issues.map((it) => (
+                    <li key={it.code}>{it.message}</li>
+                  ))}
+                </ul>
+                <div className="text-[11px] text-red-700 mt-2">
+                  Değerleri düzeltmek için bu pencereyi kapatıp Edit ile ilgili alanları güncelleyin.
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 mt-5">
+              <Button variant="outline" onClick={() => setShowReportDialog(false)}>
+                Vazgeç
+              </Button>
+              <Button
+                disabled={!eligibility.eligible}
+                className="bg-[hsl(184,94%,34%)] hover:bg-[hsl(184,94%,28%)] text-white rounded-xl"
+                onClick={confirmGeneratePDF}
+              >
+                Raporu oluştur
               </Button>
             </div>
           </DialogContent>

@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { ATTRV_BASIS_OPTIONS } from "./reportEligibility";
 
 export interface PatientPdfData {
   id: number | string;
@@ -15,6 +16,8 @@ export interface PatientPdfData {
   clinicalFindings?: any;
   redFlagSymptoms?: any;
   treatmentDetails?: string | null;
+  /** Which report this is (1 = first report); printed with the SUT 4.2.70 criteria. */
+  reportNo?: number;
 }
 
 export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
@@ -234,6 +237,44 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
 
   currentY += clinicalItems.length * 6 + 10;
 
+  // ── SUT 4.2.70 report criteria (the SUT requires these statements to be written in the report) ──
+  const yesNo = (v: unknown) => (v === "Yes" ? "Yes" : v === "No" ? "No" : "");
+  const criteriaItems: string[] = [];
+  if (patient.reportNo) criteriaItems.push(`Report No: ${patient.reportNo}`);
+  // GFR is printed here as well (not only under the "GFR >30" tick above): every report has to state it.
+  if (cf.gfr30Value) criteriaItems.push(`GFR: ${cf.gfr30Value} ml/min/1.73m²`);
+  if (cf.walk6mDistance) criteriaItems.push(`6-minute walk distance: ${cf.walk6mDistance} m`);
+  if (cf.nyhaClass) criteriaItems.push(`NYHA functional class: ${cf.nyhaClass}`);
+  if (yesNo(cf.severeLiverFailure)) criteriaItems.push(`Severe liver failure developed: ${yesNo(cf.severeLiverFailure)}`);
+  if (yesNo(cf.hfTreatmentLastYear)) criteriaItems.push(`Heart failure treatment in the last year: ${yesNo(cf.hfTreatmentLastYear)}`);
+  if (yesNo(cf.liverOrHeartTransplant)) criteriaItems.push(`Liver and/or heart transplant: ${yesNo(cf.liverOrHeartTransplant)}`);
+  if (cf.modifiedBmi) criteriaItems.push(`Modified BMI (BMI x serum albumin): ${cf.modifiedBmi} mg/dl`);
+  if (yesNo(cf.hospitalizationLast6M)) criteriaItems.push(`HF hospitalization in the last 6 months: ${yesNo(cf.hospitalizationLast6M)}`);
+  if (yesNo(cf.ivDiureticErLast6M)) criteriaItems.push(`IV diuretic ER visit in the last 6 months: ${yesNo(cf.ivDiureticErLast6M)}`);
+
+  if (criteriaItems.length > 0) {
+    drawSectionHeader("REPORT CRITERIA (SUT 4.2.70)");
+    checkPageBreak(criteriaItems.length * 6 + 6);
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(226, 232, 240);
+    doc.roundedRect(leftMargin, currentY, contentWidth, criteriaItems.length * 6 + 4, 2, 2, "FD");
+
+    let criteriaY = currentY + 5;
+    criteriaItems.forEach((item) => {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(8, 155, 171);
+      doc.text("•", leftMargin + 4, criteriaY);
+
+      doc.setTextColor(30, 41, 59);
+      doc.setFont("helvetica", "bold");
+      doc.text(item, leftMargin + 8, criteriaY);
+      criteriaY += 6;
+    });
+
+    currentY += criteriaItems.length * 6 + 10;
+  }
+
   // ── 4. Specialty Findings ──
   drawSectionHeader("SPECIALTY FINDINGS");
 
@@ -307,6 +348,12 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
 
   currentY += 5;
 
+  // ATTRv: the basis (VUS -> biopsy finding, pathogenic -> supportive finding) is part of the SUT 4.2.70 diagnosis.
+  const attrvBasisLabel =
+    cf.geneticsAnomaly === "ATTRv"
+      ? ATTRV_BASIS_OPTIONS.find((o) => o.value === cf.attrvBasis)?.label.replace(/\s—\s/g, " - ")
+      : undefined;
+
   const extraSpecialties = [
     {
       discipline: "Nuclear Medicine",
@@ -317,7 +364,8 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
     {
       discipline: "Genetics",
       items: [
-        { label: "Anomaly / Mutation", val: cf.geneticsAnomaly || "-" }
+        { label: "Anomaly / Mutation", val: cf.geneticsAnomaly || "-" },
+        ...(attrvBasisLabel ? [{ label: "ATTRv basis", val: attrvBasisLabel }] : [])
       ]
     },
     {
@@ -325,7 +373,10 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
       items: [
         { label: "Serum Immunofixation", val: cf.hemSerumImmunofixation || "-" },
         { label: "Urine Immunofixation", val: cf.hemUrineImmunofixation || "-" },
-        { label: "Free Light Chain", val: cf.hemFreeLightChain || "-" }
+        { label: "Plasma Capillary Protein Electrophoresis", val: cf.hemPlasmaElectrophoresis || "-" },
+        { label: "Free Light Chain", val: cf.hemFreeLightChain || "-" },
+        ...(cf.flcRatio ? [{ label: "FLC kappa/lambda ratio", val: String(cf.flcRatio) }] : []),
+        ...(cf.hematologistExcluded === "Yes" ? [{ label: "Hematologist exclusion", val: "Monoclonal gammopathy excluded by a hematology specialist" }] : [])
       ]
     }
   ];
