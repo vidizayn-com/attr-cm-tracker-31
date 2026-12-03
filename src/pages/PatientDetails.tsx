@@ -23,6 +23,9 @@ import DateInputDdMmYyyy, { isoToDdMmYyyy } from "@/components/DateInputDdMmYyyy
 import DateOfBirthSelect from '@/components/DateOfBirthSelect';
 import FieldTooltip from '@/components/FieldTooltip';
 import { addMonths } from 'date-fns';
+import { fetchReportHistory, recordReport } from "@/lib/reportHistoryApi";
+import { toLocalIsoDate, lastRecordedReportNo, sortReportHistory, type ReportHistoryEntry } from "@/lib/reportHistory";
+import ReportHistoryCard from "@/components/ReportHistoryCard";
 
 import { validatePatientFormData, PatientFormData, ClinicalFindings, defaultClinicalFindings, defaultRedFlags, PATIENT_TYPE_OPTIONS, calculateCurrentTreatmentMonth } from "@/lib/patientSchema";
 import {
@@ -167,6 +170,11 @@ export default function PatientDetails() {
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [reportNo, setReportNo] = useState<number>(1);
 
+  // Report history: one entry per issued report PDF. Listed in its own card; the report-number suggestion continues from it.
+  const [reportHistory, setReportHistory] = useState<ReportHistoryEntry[]>([]);
+  const [reportHistoryLoaded, setReportHistoryLoaded] = useState(false);
+  const [reportHistoryError, setReportHistoryError] = useState(false);
+
   // Chart state
   const [gfrChartData, setGfrChartData] = useState<any[]>([]);
   const [ntProBnpChartData, setNtProBnpChartData] = useState<any[]>([]);
@@ -209,6 +217,29 @@ export default function PatientDetails() {
 
   // ---------------- Measurements loader (tek kaynak) ----------------
   // Measurements loaded via patient-detail API now to avoid Strapi 5 deep filter issues.
+
+  // ---------------- Report history ----------------
+  const patientDocId = patient?.documentId;
+  useEffect(() => {
+    if (!patientDocId) return;
+    let cancelled = false;
+    setReportHistoryError(false);
+    fetchReportHistory(patientDocId)
+      .then((rows) => {
+        if (cancelled) return;
+        setReportHistory(rows);
+        setReportHistoryLoaded(true);
+      })
+      .catch((err) => {
+        console.error("[PatientDetails] report history could not be loaded:", err);
+        if (cancelled) return;
+        setReportHistoryError(true);
+        setReportHistoryLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [patientDocId]);
 
   // ---------------- Fetch all cardiologists for dropdown ----------------
   useEffect(() => {
@@ -674,7 +705,9 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
     // Everything that can block a report (SUT criteria + the data the PDF needs) is listed in the dialog for the
     // chosen report number, so the old pre-check that demanded every test for every report is gone.
-    setReportNo(suggestReportNumber(targetPatient.treatmentStartDate, new Date(), targetPatient.lastReportDate));
+    setReportNo(
+      suggestReportNumber(targetPatient.treatmentStartDate, new Date(), targetPatient.lastReportDate, lastRecordedReportNo(reportHistory)),
+    );
     setShowReportDialog(true);
   };
 
@@ -716,13 +749,32 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
       const today = new Date();
       const nextDate = addMonths(today, REPORT_RENEWAL_PERIOD_MONTHS);
-      const reportDateIso = today.toISOString().split('T')[0];
+      // Local calendar dates: toISOString() is the UTC date, so a report issued between 00:00 and 03:00 would be dated a day early.
+      const reportDateIso = toLocalIsoDate(today);
+      const validUntilIso = toLocalIsoDate(nextDate);
 
       const payload: Partial<StrapiPatient> = {
         lastReportDate: reportDateIso,
-        reportDeadline: nextDate.toISOString().split('T')[0],
+        reportDeadline: validUntilIso,
         statu: "Follow Up",
       };
+
+      // Report history: one entry per issued PDF, with the values the report rested on (they are overwritten at the next
+      // renewal). The PDF is already out, so a failure here is reported but does not undo it.
+      if (targetPatient.documentId) {
+        recordReport({
+          patientDocumentId: targetPatient.documentId,
+          reportNo,
+          reportDate: reportDateIso,
+          validUntil: validUntilIso,
+          snapshot: { clinicalFindings: cfNow, treatmentDetails: targetPatient.treatmentDetails ?? "" },
+        })
+          .then((entry) => setReportHistory((prev) => sortReportHistory([entry, ...prev.filter((e) => e.id !== entry.id)])))
+          .catch((err) => {
+            console.error("[PatientDetails] report PDF created but the history entry could not be saved:", err);
+            toast.error("PDF oluşturuldu ancak rapor geçmişine kaydedilemedi. Rapor numarasını ve tarihini not edin.");
+          });
+      }
 
       // The first report starts the treatment: seed what later reports are counted from (report-number suggestion,
       // the 9th-15th-month window of the 5th report, treatment reminders). Patient Type and Treatment Start Date are
@@ -826,7 +878,11 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
   const reportBlockers = [...eligibility.issues, ...evaluateReportDocumentData(cf, draft.treatmentDetails, reportNo)];
   const canGenerateReport = reportBlockers.length === 0;
   const firstReportDate = draft.treatmentStartDate;
-  const suggestedReportNo = suggestReportNumber(firstReportDate, new Date(), draft.lastReportDate);
+  // Report history: the suggestion continues from the highest number on record; a number that is already on record is flagged.
+  const lastRecordedNo = lastRecordedReportNo(reportHistory);
+  const lastRecordedEntry = lastRecordedNo ? reportHistory.find((h) => h.reportNo === lastRecordedNo) : undefined;
+  const alreadyRecorded = reportHistory.find((h) => h.reportNo === reportNo);
+  const suggestedReportNo = suggestReportNumber(firstReportDate, new Date(), draft.lastReportDate, lastRecordedNo);
   // 5th report: the hospitalisation / ER question covers the 6 months before it (month 9 to month 15 of the schedule).
   const hospWindow = hospitalizationWindow(firstReportDate);
   const fmtDay = (d: Date) => d.toLocaleDateString("tr-TR");
@@ -2000,6 +2056,9 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
           />
         )}
 
+        {/* ── Report History: one row per issued report PDF (kept by the backend, see lib/reportHistory.ts) ── */}
+        <ReportHistoryCard history={reportHistory} loaded={reportHistoryLoaded} error={reportHistoryError} lastReportDate={patient.lastReportDate} />
+
         {/* ── Diagnosis Summary ── */}
         <Card className="rounded-2xl mt-6">
           <CardHeader className="flex flex-row items-center justify-between">
@@ -2091,10 +2150,17 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 </SelectContent>
               </Select>
               <div className="text-[11px] text-slate-500 mt-1">
-                Öneri: {reportLabel(suggestedReportNo)} ({firstReportDate && draft.lastReportDate ? `son rapor ${isoToDdMmYyyy(String(draft.lastReportDate).split("T")[0])} tarihli, ` : ""}ilk rapor tarihine, yani Treatment Start Date'e göre, 3 ayda bir). Gerekirse değiştirin.
+                {lastRecordedNo
+                  ? `Öneri: ${reportLabel(suggestedReportNo)} (kayıtlı son rapor: ${reportLabel(lastRecordedNo)}${lastRecordedEntry ? `, ${isoToDdMmYyyy(lastRecordedEntry.reportDate)}` : ""}). Gerekirse değiştirin.`
+                  : `Öneri: ${reportLabel(suggestedReportNo)} (${firstReportDate && draft.lastReportDate ? `son rapor ${isoToDdMmYyyy(String(draft.lastReportDate).split("T")[0])} tarihli, ` : ""}ilk rapor tarihine, yani Treatment Start Date'e göre, 3 ayda bir). Gerekirse değiştirin.`}
                 {reportNo === HOSPITALIZATION_CHECK_REPORT_NO &&
                   ` Bu raporda son 6 aydaki yatış ve IV diüretikli acil başvuru bilgisi de aranır (takvimin 9.–15. ayı${hospWindow ? `: ${fmtDay(hospWindow.from)} – ${fmtDay(hospWindow.to)}` : ""}).`}
               </div>
+              {alreadyRecorded && (
+                <div className="text-[11px] text-amber-700 mt-1">
+                  {reportLabel(reportNo)} bu hasta için {isoToDdMmYyyy(alreadyRecorded.reportDate)} tarihinde zaten kayıtlı. Tekrar basım ise devam edebilirsiniz; geçmişe ikinci bir satır eklenir.
+                </div>
+              )}
               {!firstReportDate && (
                 <div className="text-[11px] text-amber-700 mt-1">
                   {reportNo === 1

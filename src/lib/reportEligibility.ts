@@ -186,12 +186,17 @@ function addMonthsClamped(date: Date, months: number): Date {
  *     renewal still gets the next number. A calendar count from today would give an early renewal the number that was
  *     already issued and a late renewal one number too many.
  *   - Without it (or with a last-report date before the first report): counted from the first-report date to today.
+ * When the report history holds the highest number issued so far (lastRecordedNo), that wins over both: the next report is
+ * simply the next number, however early or late the renewal is. The date rules above only serve patients whose reports
+ * were issued before the history was kept.
  */
 export function suggestReportNumber(
   firstReportDate: string | Date | null | undefined,
   today: Date = new Date(),
   lastReportDate?: string | Date | null,
+  lastRecordedNo?: number | null,
 ): number {
+  if (typeof lastRecordedNo === "number" && Number.isInteger(lastRecordedNo) && lastRecordedNo >= 1) return lastRecordedNo + 1;
   const start = parseDateInput(firstReportDate);
   if (!start) return 1;
   const slotOf = (date: Date) => Math.max(1, Math.round(fullMonthsBetween(start, date) / REPORT_PERIOD_MONTHS) + 1);

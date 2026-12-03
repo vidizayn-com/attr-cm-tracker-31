@@ -48,6 +48,7 @@ Backend'de tüm iş mantığı tek controller'da: `src/api/doctor/controllers/au
 | Hasta listesi + Excel export | `src/pages/PatientList.tsx` | `auth.myPatients`, `auth.exportPatients` |
 | Hasta kayıt | `src/pages/PatientRegistration.tsx` | `auth.registerPatient` |
 | Hasta detay | `src/pages/PatientDetails.tsx` | `auth.patientDetail`, `auth.getClinicalData` |
+| Rapor geçmişi (Hasta detay'da kart) | `src/components/ReportHistoryCard.tsx`, `src/lib/reportHistoryApi.ts` | `auth.patientReports`, `auth.addPatientReport` |
 | Hasta havuzu | `src/pages/PatientPool.tsx` | `auth.poolPatients`, `auth.assignToMe` |
 | Yönetici paneli | `src/pages/AdminDashboard.tsx` | `auth.adminDashboard`, `auth.adminGetInvitations` |
 

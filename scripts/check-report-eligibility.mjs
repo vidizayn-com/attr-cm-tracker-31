@@ -13,6 +13,7 @@ import {
   hospitalizationWindow,
 } from "../src/lib/reportEligibility.ts";
 import { formatPatientSaveError } from "../src/utils/errorUtils.ts";
+import { toLocalIsoDate, lastRecordedReportNo, sortReportHistory, snapshotRows } from "../src/lib/reportHistory.ts";
 
 const verbose = process.argv.includes("--verbose");
 
@@ -258,6 +259,48 @@ expectDoc("gecersiz rapor no 0 -> ilk rapor gibi", 0, {}, "not", ["doc_echo"]);
 expectDoc("gecersiz rapor no NaN -> ilk rapor gibi", Number.NaN, {}, "not", ["doc_echo"]);
 expectDoc("rapor no 1,9 -> 1", 1.9, {}, "not", ["doc_echo"]);
 expectDoc("rapor no 2,7 -> 2", 2.7, {}, "not", []);
+
+// ---- rapor gecmisi (src/lib/reportHistory.ts): kayitli numara, yerel tarih, siralama, dayanak degerler ----
+// Kayitli numara varsa oneri ondan devam eder ve tarih hesabinin onune gecer.
+expectEq("oneri: kayitli no 1 -> 2", suggestReportNumber("2025-01-10", new Date(2026, 10, 25), "2026-10-10", 1), 2);
+expectEq("oneri: kayitli no 4 -> 5 (tarihe gore 9 olurdu)", suggestReportNumber("2025-01-10", new Date(2026, 10, 25), "2026-10-10", 4), 5);
+expectEq("oneri: kayitli no var, baslangic tarihi yok", suggestReportNumber(null, new Date(2026, 10, 25), null, 3), 4);
+expectEq("oneri: kayitli no yok (null) -> tarih hesabi", suggestReportNumber("2025-01-10", new Date(2026, 10, 25), "2026-10-10", null), 9);
+expectEq("oneri: kayitli no verilmedi -> eski davranis", suggestReportNumber("2025-01-10", new Date(2026, 10, 25), "2026-10-10"), 9);
+expectEq("oneri: kayitli no 0 yok sayilir", suggestReportNumber("2025-01-10", new Date(2026, 10, 25), "2026-10-10", 0), 9);
+expectEq("oneri: kayitli no 2,5 yok sayilir", suggestReportNumber("2025-01-10", new Date(2026, 10, 25), "2026-10-10", 2.5), 9);
+expectEq("oneri: kayitli no NaN yok sayilir", suggestReportNumber("2025-01-10", new Date(2026, 10, 25), "2026-10-10", Number.NaN), 9);
+
+expectEq("en yuksek kayitli no: gecmis bos", lastRecordedReportNo([]), null);
+expectEq("en yuksek kayitli no: 2, 5, 3 -> 5", lastRecordedReportNo([{ reportNo: 2 }, { reportNo: 5 }, { reportNo: 3 }]), 5);
+expectEq("en yuksek kayitli no: tekrar basim yukseltmez", lastRecordedReportNo([{ reportNo: 3 }, { reportNo: 3 }]), 3);
+expectEq("en yuksek kayitli no: gecersiz degerler atlanir", lastRecordedReportNo([{ reportNo: 0 }, { reportNo: -1 }, { reportNo: Number.NaN }, { reportNo: 2.5 }]), null);
+
+// Rapor tarihi yerel takvim gunudur (toISOString UTC verir; gece 00:00-03:00 arasi onceki gun olurdu).
+expectEq("yerel tarih: gece yarisindan sonra", toLocalIsoDate(new Date(2026, 11, 3, 0, 30)), "2026-12-03");
+expectEq("yerel tarih: ayin son gunu, 23:59", toLocalIsoDate(new Date(2026, 0, 31, 23, 59)), "2026-01-31");
+expectEq("yerel tarih: tek haneli ay ve gun sifirla doldurulur", toLocalIsoDate(new Date(2026, 2, 5, 12)), "2026-03-05");
+
+const hist = [
+  { id: 1, reportNo: 1, reportDate: "2026-01-10" },
+  { id: 3, reportNo: 2, reportDate: "2026-04-10" },
+  { id: 2, reportNo: 2, reportDate: "2026-04-10" },
+  { id: 4, reportNo: 3, reportDate: "2026-07-10" },
+];
+expectEq("gecmis sirasi: en yeni once", sortReportHistory(hist).map((h) => h.id).join(","), "4,3,2,1");
+expectEq("gecmis sirasi: girdi listesini degistirmez", hist.map((h) => h.id).join(","), "1,3,2,4");
+
+const snapRows = snapshotRows({
+  clinicalFindings: { gfr30Value: "52", walk6mDistance: "170", nyhaClass: "II", severeLiverFailure: "No", ntProBnpValue: "", hospitalizationLast6M: undefined, hematologistExcluded: "Yes" },
+});
+expectEq(
+  "dayanak degerler: yalniz dolu olanlar, sabit sirada",
+  snapRows.map((r) => `${r.label}=${r.value}`).join("|"),
+  "GFR=52|6-Minute Walk Distance (m)=170|NYHA Class=II|Severe Liver Failure=No|Hematologist Excluded Gammopathy=Yes",
+);
+expectEq("dayanak degerler: boolean Yes/No yazilir", snapshotRows({ clinicalFindings: { hematologistExcluded: true } }).map((r) => r.value).join(","), "Yes");
+expectEq("dayanak degerler: anlik goruntu yok (null)", snapshotRows(null).length, 0);
+expectEq("dayanak degerler: klinik bulgu yok", snapshotRows({ treatmentDetails: "x" }).length, 0);
 
 console.log(`\nOZET: ${pass} gecti, ${bad} kaldi`);
 process.exit(bad ? 1 : 0);
