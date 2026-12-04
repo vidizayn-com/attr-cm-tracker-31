@@ -40,7 +40,7 @@ interface UserContextType {
     currentUser: User | null;
     isLoading: boolean;
     login: (phone: string, password: string) => Promise<boolean>;
-    sendOtp: (email: string) => Promise<{ success: boolean; message?: string; debug_otp?: string }>;
+    sendOtp: (email: string) => Promise<{ success: boolean; message?: string }>;
     verifyLogin: (email: string, otp: string) => Promise<boolean>;
     logout: () => void;
     updateConsent: (consent: boolean) => Promise<boolean>;
@@ -190,8 +190,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     const sendOtp = async (email: string) => {
         setIsLoading(true);
         try {
-            const data = await strapiPost<any>("/api/auth/doctor/login-init", { email });
-            return { success: true, debug_otp: data.debug_otp };
+            await strapiPost<any>("/api/auth/doctor/login-init", { email });
+            return { success: true };
         } catch (error) {
             console.error("OTP send failed:", error);
             toast.error("Failed to send verification code. Check email address.");
