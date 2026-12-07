@@ -36,10 +36,17 @@ interface LoginResponse {
     };
 }
 
+// A sign-in limit (429) comes with a message saying how long to wait: show that one. A 429 from a proxy or CDN may
+// carry a whole HTML page instead, so only the API's own messages are shown as they are.
+const signInError = (error: unknown, fallback: string) => {
+    const { status, message = "" } = (error ?? {}) as { status?: number; message?: string };
+    if (status !== 429) return fallback;
+    return /^(Too many|Please wait) /.test(message) ? message : "Too many attempts. Please wait a while and try again.";
+};
+
 interface UserContextType {
     currentUser: User | null;
     isLoading: boolean;
-    login: (phone: string, password: string) => Promise<boolean>;
     sendOtp: (email: string) => Promise<{ success: boolean; message?: string }>;
     verifyLogin: (email: string, otp: string) => Promise<boolean>;
     logout: () => void;
@@ -52,7 +59,6 @@ interface UserContextType {
 const UserContext = createContext<UserContextType>({
     currentUser: null,
     isLoading: false,
-    login: async () => false,
     sendOtp: async () => ({ success: false }),
     verifyLogin: async () => false,
     logout: () => { },
@@ -164,29 +170,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         fetchMe();
     }, []);
 
-    const login = async (phone: string, password: string): Promise<boolean> => {
-        setIsLoading(true);
-        try {
-            const data = await strapiPost<LoginResponse>("/api/auth/doctor/login", {
-                phone,
-                password
-            });
-
-            if (data.token) {
-                localStorage.setItem("doctor_token", data.token);
-                await fetchMe();
-                return true;
-            }
-            return false;
-        } catch (error) {
-            console.error("Login failed:", error);
-            toast.error("Login failed. Please check your credentials.");
-            return false;
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
     const sendOtp = async (email: string) => {
         setIsLoading(true);
         try {
@@ -194,7 +177,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             return { success: true };
         } catch (error) {
             console.error("OTP send failed:", error);
-            toast.error("Failed to send verification code. Check email address.");
+            toast.error(signInError(error, "Failed to send verification code. Check email address."));
             return { success: false };
         } finally {
             setIsLoading(false);
@@ -217,7 +200,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             return false;
         } catch (error) {
             console.error("Login verification failed:", error);
-            toast.error("Invalid OTP or expired.");
+            toast.error(signInError(error, "Invalid OTP or expired."));
             return false;
         } finally {
             setIsLoading(false);
@@ -282,7 +265,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     };
 
     return (
-        <UserContext.Provider value={{ currentUser, isLoading, login, logout, sendOtp, verifyLogin, updateConsent, updateEmailNotifications, updateProfile, refreshUser }}>
+        <UserContext.Provider value={{ currentUser, isLoading, logout, sendOtp, verifyLogin, updateConsent, updateEmailNotifications, updateProfile, refreshUser }}>
             {children}
         </UserContext.Provider>
     );

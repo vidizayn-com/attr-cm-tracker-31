@@ -85,7 +85,8 @@ export async function strapiPost<T = any>(path: string, body: any): Promise<T> {
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(parseStrapiErrorMessage(text, res.status));
+    // The status travels with the error so a screen can treat e.g. 429 (a sign-in limit) differently.
+    throw Object.assign(new Error(parseStrapiErrorMessage(text, res.status)), { status: res.status });
   }
 
   let json;
