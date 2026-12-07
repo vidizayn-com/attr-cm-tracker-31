@@ -223,7 +223,7 @@ function AppSidebar() {
             {/* Notifications */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="relative text-slate-400 hover:text-slate-600 p-1 mr-1 flex-shrink-0 transition-colors">
+                <button aria-label="Notifications" className="relative text-slate-400 hover:text-slate-600 p-1 mr-1 flex-shrink-0 transition-colors">
                   <Bell className="w-4 h-4" />
                   {totalNotifications > 0 && (
                     <Badge
@@ -297,7 +297,7 @@ function AppSidebar() {
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="text-slate-400 hover:text-slate-600 p-1 flex-shrink-0 transition-colors ml-auto mr-1">
+                <button aria-label="User menu" className="text-slate-400 hover:text-slate-600 p-1 flex-shrink-0 transition-colors ml-auto mr-1">
                   <User className="w-4 h-4" />
                 </button>
               </DropdownMenuTrigger>
@@ -337,7 +337,7 @@ function AppSidebar() {
             <div className="flex flex-col items-center space-y-1">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="relative text-slate-400 hover:text-slate-600 p-1 transition-colors">
+                  <button aria-label="Notifications" className="relative text-slate-400 hover:text-slate-600 p-1 transition-colors">
                     <Bell className="w-4 h-4" />
                     {totalNotifications > 0 && (
                       <Badge
@@ -410,7 +410,7 @@ function AppSidebar() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="text-slate-400 hover:text-slate-600 p-1 transition-colors">
+                  <button aria-label="User menu" className="text-slate-400 hover:text-slate-600 p-1 transition-colors">
                     <User className="w-4 h-4" />
                   </button>
                 </DropdownMenuTrigger>

@@ -12,8 +12,8 @@ import { ATTRV_BASIS_OPTIONS, flcStatusFromRatio, parseNum } from '@/lib/reportE
 const SELECT_CLASS = 'h-10 px-3 rounded-xl bg-white border border-gray-200 focus:bg-white w-full outline-none text-sm';
 
 // Yes / No answer of the SUT 4.2.70 report criteria (stored as "Yes" | "No"; empty = not answered yet).
-const YesNoField: React.FC<{ value?: string; disabled?: boolean; onChange: (value: string) => void }> = ({ value, disabled, onChange }) => (
-  <select disabled={disabled} value={value || ''} onChange={(e) => onChange(e.target.value)} className={SELECT_CLASS}>
+const YesNoField: React.FC<{ value?: string; disabled?: boolean; onChange: (value: string) => void; 'aria-label'?: string }> = ({ value, disabled, onChange, 'aria-label': ariaLabel }) => (
+  <select disabled={disabled} value={value || ''} onChange={(e) => onChange(e.target.value)} className={SELECT_CLASS} aria-label={ariaLabel}>
     <option value="">Select</option>
     <option value="Yes">Yes</option>
     <option value="No">No</option>
@@ -150,7 +150,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
                 First Name <span className="text-red-500">*</span>
               </label>
-              <Input
+              <Input aria-label="First Name"
                 disabled={disabled}
                 value={safeData.firstName}
                 onChange={(e) => updateField('firstName', e.target.value)}
@@ -162,7 +162,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
                 Last Name <span className="text-red-500">*</span>
               </label>
-              <Input
+              <Input aria-label="Last Name"
                 disabled={disabled}
                 value={safeData.lastName}
                 onChange={(e) => updateField('lastName', e.target.value)}
@@ -177,7 +177,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
                 Gender <span className="text-red-500">*</span>
               </label>
-              <select
+              <select aria-label="Gender"
                 disabled={disabled}
                 value={safeData.gender}
                 onChange={(e) => updateField('gender', e.target.value)}
@@ -198,7 +198,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   </span>
                 )}
               </label>
-              <DateOfBirthSelect
+              <DateOfBirthSelect aria-label="Date of Birth"
                 disabled={disabled}
                 value={safeData.dateOfBirth}
                 onChange={handleDateOfBirthChange}
@@ -211,7 +211,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
                 Contact Number <span className="text-red-500">*</span>
               </label>
-              <Input
+              <Input aria-label="Contact Number"
                 disabled={disabled}
                 value={safeData.contactNumber}
                 onChange={(e) => updateField('contactNumber', e.target.value)}
@@ -223,7 +223,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
                 Email
               </label>
-              <Input
+              <Input aria-label="Email"
                 disabled={disabled}
                 type="email"
                 value={safeData.email}
@@ -238,7 +238,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
               Address
             </label>
-            <Input
+            <Input aria-label="Address"
               disabled={disabled}
               value={safeData.address}
               onChange={(e) => updateField('address', e.target.value)}
@@ -251,7 +251,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
               Clinical Status
             </label>
-            <Textarea
+            <Textarea aria-label="Clinical Status"
               disabled={disabled}
               value={safeData.clinicalStatus}
               onChange={(e) => updateField('clinicalStatus', e.target.value)}
@@ -266,7 +266,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
                 KVKK Consent Status
               </label>
-              <select
+              <select aria-label="KVKK Consent Status"
                 disabled={disabled}
                 value={safeData.kvkkConsentStatus}
                 onChange={(e) => updateField('kvkkConsentStatus', e.target.value)}
@@ -281,7 +281,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
                 KVKK Consent At <span className="text-xs font-normal text-slate-400">(dd/mm/yyyy)</span>
               </label>
-              <DateInputDdMmYyyy
+              <DateInputDdMmYyyy aria-label="KVKK Consent At (dd/mm/yyyy)"
                 disabled={disabled}
                 value={safeData.kvkkConsentAt}
                 onChange={(isoVal) => updateField('kvkkConsentAt', isoVal)}
@@ -294,7 +294,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
               Primary Cardiologist <span className="text-red-500">*</span>
             </label>
-            <select
+            <select aria-label="Primary Cardiologist"
               disabled={disabled}
               value={safeData.primaryCardiologistDocId}
               onChange={(e) => updateField('primaryCardiologistDocId', e.target.value)}
@@ -317,6 +317,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           <div className="space-y-4 pt-2">
             <div className="flex items-start space-x-3 p-3 bg-gray-50 rounded-xl">
               <Checkbox
+                aria-label="Permission to share caregiver information received"
                 disabled={disabled}
                 id="caregiverPermission"
                 checked={safeData.allowCaregiver}
@@ -334,7 +335,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   <label className="block text-gray-700 font-semibold mb-2 text-sm">
                     Caregiver Name <span className="text-red-500">*</span>
                   </label>
-                  <Input
+                  <Input aria-label="Caregiver Name"
                     disabled={disabled}
                     value={safeData.caregiverName}
                     onChange={(e) => updateField('caregiverName', e.target.value)}
@@ -346,7 +347,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   <label className="block text-gray-700 font-semibold mb-2 text-sm">
                     Caregiver Email
                   </label>
-                  <Input
+                  <Input aria-label="Caregiver Email"
                     disabled={disabled}
                     type="email"
                     value={safeData.caregiverEmail}
@@ -359,7 +360,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   <label className="block text-gray-700 font-semibold mb-2 text-sm">
                     Caregiver Phone <span className="text-red-500">*</span>
                   </label>
-                  <Input
+                  <Input aria-label="Caregiver Phone"
                     disabled={disabled}
                     type="tel"
                     value={safeData.caregiverPhone}
@@ -386,7 +387,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           {/* LVH > 12 */}
           <div className="p-3 bg-gray-50 rounded-xl">
             <div className="flex items-center space-x-3 mb-2">
-              <input
+              <input aria-label="LVH > 12"
                 disabled={disabled}
                 type="checkbox"
                 checked={clinical.lvh12}
@@ -396,7 +397,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <span className="font-semibold text-sm sm:text-base">LVH &gt; 12</span>
             </div>
             <div className="flex items-center space-x-2 ml-8">
-              <Input
+              <Input aria-label="LVH value (mm)"
                 disabled={disabled}
                 value={clinical.lvh12Value}
                 onChange={(e) => updateClinicalFinding('lvh12Value', e.target.value)}
@@ -410,7 +411,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           {/* NT-proBNP / BNP */}
           <div className="p-3 bg-gray-50 rounded-xl">
             <div className="flex items-start space-x-3 mb-3">
-              <input
+              <input aria-label="NT-proBNP > 600 (or) BNP > 150"
                 disabled={disabled}
                 type="checkbox"
                 checked={clinical.ntProBnp}
@@ -423,7 +424,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div className="ml-8 space-y-3">
               <div className="flex items-center space-x-2">
-                <Input
+                <Input aria-label="NT-proBNP (pg/mL)"
                   disabled={disabled}
                   value={clinical.ntProBnpValue}
                   onChange={(e) => updateClinicalFinding('ntProBnpValue', e.target.value)}
@@ -433,7 +434,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                 <span className="text-sm">pg/mL (NT-proBNP)</span>
               </div>
               <div className="flex items-center space-x-2">
-                <Input
+                <Input aria-label="BNP (pg/mL)"
                   disabled={disabled}
                   value={clinical.bnpValue}
                   onChange={(e) => updateClinicalFinding('bnpValue', e.target.value)}
@@ -448,7 +449,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           {/* EF >= 40 */}
           <div className="p-3 bg-gray-50 rounded-xl">
             <div className="flex items-center space-x-3 mb-2">
-              <input
+              <input aria-label="EF >= 40"
                 disabled={disabled}
                 type="checkbox"
                 checked={clinical.ef40}
@@ -458,7 +459,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <span className="font-semibold text-sm sm:text-base">EF &gt;= 40</span>
             </div>
             <div className="flex items-center space-x-2 ml-8">
-              <Input
+              <Input aria-label="EF value (%)"
                 disabled={disabled}
                 value={clinical.ef40Value}
                 onChange={(e) => updateClinicalFinding('ef40Value', e.target.value)}
@@ -472,7 +473,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           {/* GFR > 30 */}
           <div className="p-3 bg-gray-50 rounded-xl">
             <div className="flex items-start space-x-3 mb-3">
-              <input
+              <input aria-label="GFR > 30 mL/min/1.73m²"
                 disabled={disabled}
                 type="checkbox"
                 checked={clinical.gfr30}
@@ -484,7 +485,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               </span>
             </div>
             <div className="ml-8 flex items-center space-x-2">
-              <Input
+              <Input aria-label="GFR value (mL/min/1.73m²)"
                 disabled={disabled}
                 value={clinical.gfr30Value}
                 onChange={(e) => updateClinicalFinding('gfr30Value', e.target.value)}
@@ -499,7 +500,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           <div className="p-3 bg-gray-50 rounded-xl">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center space-x-3">
-                <input
+                <input aria-label="Age >= 65"
                   disabled={disabled}
                   type="checkbox"
                   checked={clinical.age65}
@@ -515,7 +516,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               )}
             </div>
             <div className="flex items-center space-x-2 ml-8">
-              <Input
+              <Input aria-label="Age (years)"
                 disabled={disabled}
                 value={clinical.age65Value}
                 onChange={(e) => updateClinicalFinding('age65Value', e.target.value)}
@@ -540,7 +541,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Echo EF (%)</label>
-              <Input
+              <Input aria-label="Echo EF (%)"
                 disabled={disabled}
                 type="number"
                 value={clinical.echoEfValue || ''}
@@ -551,7 +552,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Echo IVS (mm)</label>
-              <Input
+              <Input aria-label="Echo IVS (mm)"
                 disabled={disabled}
                 type="number"
                 value={clinical.echoIvsValue || ''}
@@ -562,7 +563,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Echo PW (mm)</label>
-              <Input
+              <Input aria-label="Echo PW (mm)"
                 disabled={disabled}
                 type="number"
                 value={clinical.echoPwValue || ''}
@@ -573,7 +574,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Echo LA (mm)</label>
-              <Input
+              <Input aria-label="Echo LA (mm)"
                 disabled={disabled}
                 type="number"
                 value={clinical.echoLaValue || ''}
@@ -584,7 +585,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Echo SDD</label>
-              <select
+              <select aria-label="Echo SDD"
                 disabled={disabled}
                 value={clinical.echoSddValue || ''}
                 onChange={(e) => updateClinicalFinding('echoSddValue', e.target.value)}
@@ -613,7 +614,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Bone Scintigraphy (Grade)</label>
-              <select
+              <select aria-label="Bone Scintigraphy (Grade)"
                 disabled={disabled}
                 value={clinical.nmBoneScintigraphyGrade || ''}
                 onChange={(e) => updateClinicalFinding('nmBoneScintigraphyGrade', e.target.value)}
@@ -628,7 +629,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Genetics Anomaly</label>
-              <select
+              <select aria-label="Genetics Anomaly"
                 disabled={disabled}
                 value={clinical.geneticsAnomaly || ''}
                 onChange={(e) =>
@@ -652,7 +653,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                 <label className="block text-gray-700 font-semibold mb-1 text-sm">
                   ATTRv basis (SUT 4.2.70) <span className="text-xs font-normal text-slate-400">— required for the first report</span>
                 </label>
-                <select
+                <select aria-label="ATTRv basis (SUT 4.2.70) — required for the first report"
                   disabled={disabled}
                   value={clinical.attrvBasis || ''}
                   onChange={(e) => updateClinicalFindings({ attrvBasis: e.target.value })}
@@ -667,7 +668,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             )}
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Serum Immunofixation</label>
-              <select
+              <select aria-label="Serum Immunofixation"
                 disabled={disabled}
                 value={clinical.hemSerumImmunofixation || ''}
                 onChange={(e) => updateClinicalFinding('hemSerumImmunofixation', e.target.value)}
@@ -681,7 +682,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Urine Immunofixation</label>
-              <select
+              <select aria-label="Urine Immunofixation"
                 disabled={disabled}
                 value={clinical.hemUrineImmunofixation || ''}
                 onChange={(e) => updateClinicalFinding('hemUrineImmunofixation', e.target.value)}
@@ -695,7 +696,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Free Light Chain Analysis</label>
-              <select
+              <select aria-label="Free Light Chain Analysis"
                 disabled={disabled}
                 value={clinical.hemFreeLightChain || ''}
                 onChange={(e) => updateClinicalFinding('hemFreeLightChain', e.target.value)}
@@ -709,7 +710,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Plasma Capillary Protein Electrophoresis</label>
-              <select
+              <select aria-label="Plasma Capillary Protein Electrophoresis"
                 disabled={disabled}
                 value={clinical.hemPlasmaElectrophoresis || ''}
                 onChange={(e) => updateClinicalFindings({ hemPlasmaElectrophoresis: e.target.value })}
@@ -725,7 +726,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <label className="block text-gray-700 font-semibold mb-1 text-sm">
                 FLC kappa/lambda ratio <span className="text-xs font-normal text-slate-400">(optional)</span>
               </label>
-              <Input
+              <Input aria-label="FLC kappa/lambda ratio (optional)"
                 disabled={disabled}
                 value={clinical.flcRatio || ''}
                 onChange={(e) => {
@@ -750,6 +751,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               disabled={disabled}
               type="checkbox"
               checked={clinical.hematologistExcluded === 'Yes'}
+              aria-label="Hematology specialist excluded monoclonal gammopathy"
               onChange={(e) => updateClinicalFindings({ hematologistExcluded: e.target.checked ? 'Yes' : '' })}
               className="w-5 h-5 flex-shrink-0 mt-0.5"
             />
@@ -781,7 +783,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">6-Minute Walk Distance (m) — must be &gt; 100</label>
-              <Input
+              <Input aria-label="6-Minute Walk Distance (m) — must be > 100"
                 disabled={disabled}
                 value={clinical.walk6mDistance || ''}
                 onChange={(e) => updateClinicalFindings({ walk6mDistance: e.target.value })}
@@ -791,7 +793,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">NYHA Functional Class — must be I–III</label>
-              <select
+              <select aria-label="NYHA Functional Class — must be I–III"
                 disabled={disabled}
                 value={clinical.nyhaClass || ''}
                 onChange={(e) => updateClinicalFindings({ nyhaClass: e.target.value })}
@@ -806,7 +808,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Severe Liver Failure — must be No (reports 2+)</label>
-              <YesNoField
+              <YesNoField aria-label="Severe Liver Failure — must be No (reports 2+)"
                 disabled={disabled}
                 value={clinical.severeLiverFailure}
                 onChange={(v) => updateClinicalFindings({ severeLiverFailure: v })}
@@ -814,7 +816,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Heart Failure Treatment in the Last Year (ICD-10) — Yes (first report)</label>
-              <YesNoField
+              <YesNoField aria-label="Heart Failure Treatment in the Last Year (ICD-10) — Yes (first report)"
                 disabled={disabled}
                 value={clinical.hfTreatmentLastYear}
                 onChange={(v) => updateClinicalFindings({ hfTreatmentLastYear: v })}
@@ -822,7 +824,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">Liver and/or Heart Transplant — must be No (first report)</label>
-              <YesNoField
+              <YesNoField aria-label="Liver and/or Heart Transplant — must be No (first report)"
                 disabled={disabled}
                 value={clinical.liverOrHeartTransplant}
                 onChange={(v) => updateClinicalFindings({ liverOrHeartTransplant: v })}
@@ -832,7 +834,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <label className="block text-gray-700 font-semibold mb-1 text-sm">
                 Modified BMI (mg/dl) = BMI × serum albumin, calculated by the physician — must be &gt; 600 (first report)
               </label>
-              <Input
+              <Input aria-label="Modified BMI (mg/dl) = BMI × serum albumin, calculated by the physician — must be > 600 (first report)"
                 disabled={disabled}
                 value={clinical.modifiedBmi || ''}
                 onChange={(e) => updateClinicalFindings({ modifiedBmi: e.target.value })}
@@ -842,7 +844,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">HF Hospitalization, last 6 months (month 9–15) — must be No (5th report)</label>
-              <YesNoField
+              <YesNoField aria-label="HF Hospitalization, last 6 months (month 9–15) — must be No (5th report)"
                 disabled={disabled}
                 value={clinical.hospitalizationLast6M}
                 onChange={(v) => updateClinicalFindings({ hospitalizationLast6M: v })}
@@ -850,7 +852,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">IV Diuretic ER Visit, last 6 months (month 9–15) — must be No (5th report)</label>
-              <YesNoField
+              <YesNoField aria-label="IV Diuretic ER Visit, last 6 months (month 9–15) — must be No (5th report)"
                 disabled={disabled}
                 value={clinical.ivDiureticErLast6M}
                 onChange={(v) => updateClinicalFindings({ ivDiureticErLast6M: v })}
@@ -870,7 +872,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex items-start space-x-3 p-2">
-            <input
+            <input aria-label="ECG Hypovoltage"
               disabled={disabled}
               type="checkbox"
               checked={redFlags.ecgHypovoltage}
@@ -881,7 +883,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           </div>
 
           <div className="flex items-start space-x-3 p-2">
-            <input
+            <input aria-label="Pericardial Effusion"
               disabled={disabled}
               type="checkbox"
               checked={redFlags.pericardialEffusion}
@@ -892,7 +894,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           </div>
 
           <div className="flex items-start space-x-3 p-2">
-            <input
+            <input aria-label="Biatrial Dilation"
               disabled={disabled}
               type="checkbox"
               checked={redFlags.biatrialDilation}
@@ -903,7 +905,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           </div>
 
           <div className="flex items-start space-x-3 p-2">
-            <input
+            <input aria-label="Thickening of the Interatrial Septum and Valves"
               disabled={disabled}
               type="checkbox"
               checked={redFlags.thickeningInteratrialSeptum}
@@ -916,7 +918,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           </div>
 
           <div className="flex items-start space-x-3 p-2">
-            <input
+            <input aria-label="5-5-5 Finding"
               disabled={disabled}
               type="checkbox"
               checked={redFlags.fiveFiveFiveFinding}
@@ -927,7 +929,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           </div>
 
           <div className="flex items-start space-x-3 p-2">
-            <input
+            <input aria-label="Diastolic Dysfunction with Increased Left Ventricular Filling Pressure"
               disabled={disabled}
               type="checkbox"
               checked={redFlags.diastolicDysfunction}
@@ -940,7 +942,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           </div>
 
           <div className="flex items-start space-x-3 p-2">
-            <input
+            <input aria-label="Intolerance to Standard Heart Failure Treatment"
               disabled={disabled}
               type="checkbox"
               checked={redFlags.intoleranceHeartFailure}
@@ -953,7 +955,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           </div>
 
           <div className="flex items-start space-x-3 p-2">
-            <input
+            <input aria-label="Spontaneous Resolution of Hypertension"
               disabled={disabled}
               type="checkbox"
               checked={redFlags.spontaneousResolutionHypertension}
@@ -966,7 +968,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           </div>
 
           <div className="flex items-start space-x-3 p-2">
-            <input
+            <input aria-label="TAVI / Aortic Stenosis"
               disabled={disabled}
               type="checkbox"
               checked={redFlags.taviAorticStenosis}
@@ -982,6 +984,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                 disabled={disabled}
                 type="checkbox"
                 checked={redFlags.other}
+                aria-label="Other / Doctor's Comment"
                 onChange={(e) => updateRedFlag('other', e.target.checked)}
                 className="w-5 h-5 flex-shrink-0 mt-0.5"
               />
@@ -992,6 +995,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   value={redFlags.otherValue}
                   onChange={(e) => updateRedFlag('otherValue', e.target.value)}
                   placeholder="Enter additional symptoms or doctor's comments"
+                  aria-label="Other / Doctor's Comment notes"
                   className="mt-2 min-h-32 resize-none w-full rounded-xl"
                   rows={6}
                 />
@@ -1019,7 +1023,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   Last Report Date <span className="text-xs font-normal text-slate-400">(dd/mm/yyyy)</span>
                   <FieldTooltip text="The date the most recently filed report covers. Updating this also marks the most recently passed treatment reminder as addressed — there is no separate action to acknowledge a treatment reminder." />
                 </label>
-                <DateInputDdMmYyyy
+                <DateInputDdMmYyyy aria-label="Last Report Date (dd/mm/yyyy)"
                   value={safeData.lastReportDate}
                   onChange={(isoVal) => {
                     updateField('lastReportDate', isoVal);
@@ -1033,7 +1037,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   Next Renewal Date <span className="text-xs font-normal text-slate-400">(dd/mm/yyyy)</span> <span className="text-red-500">*</span>
                   <FieldTooltip text="Automatically set to Last Report Date + 3 calendar months. Drives the report renewal warnings shown on the dashboard and Report Tracker — adjust it manually only if the renewal date is genuinely different." />
                 </label>
-                <DateInputDdMmYyyy
+                <DateInputDdMmYyyy aria-label="Next Renewal Date (dd/mm/yyyy)"
                   value={safeData.reportDeadline}
                   onChange={(isoVal) => updateField('reportDeadline', isoVal)}
                   className="rounded-xl"
@@ -1060,7 +1064,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   Patient Type <span className="text-red-500">*</span>
                   <FieldTooltip text="New Patient or Continuing Patient — determines the treatment milestone schedule used to calculate treatment reminders." />
                 </label>
-                <select
+                <select aria-label="Patient Type"
                   disabled={disabled}
                   value={safeData.patientType}
                   onChange={(e) => updateField('patientType', e.target.value)}
@@ -1077,7 +1081,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   Treatment Start Date <span className="text-xs font-normal text-slate-400">(dd/mm/yyyy)</span> <span className="text-red-500">*</span>
                   <FieldTooltip text="The baseline date Current Treatment Month and all treatment reminders are calculated from." />
                 </label>
-                <DateInputDdMmYyyy
+                <DateInputDdMmYyyy aria-label="Treatment Start Date (dd/mm/yyyy)"
                   disabled={disabled}
                   value={safeData.treatmentStartDate}
                   onChange={(isoVal) => updateField('treatmentStartDate', isoVal)}
@@ -1117,7 +1121,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                 <span className="text-xs font-normal text-slate-400">(required before the report can be generated)</span>
                 <FieldTooltip text="Free-text notes about the patient's treatment, included in the generated PDF report." />
               </label>
-              <Textarea
+              <Textarea aria-label="Treatment Details (required before the report can be generated)"
                 disabled={disabled}
                 value={safeData.treatmentDetails}
                 onChange={(e) => updateField('treatmentDetails', e.target.value)}

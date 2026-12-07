@@ -4,9 +4,12 @@ interface DateOfBirthSelectProps {
   value?: string | null;
   onChange: (val: string) => void;
   disabled?: boolean;
+  /** Accessible name of the field; each select is announced as "<name> (day / month / year)". */
+  'aria-label'?: string;
 }
 
-const DateOfBirthSelect: React.FC<DateOfBirthSelectProps> = ({ value, onChange, disabled }) => {
+const DateOfBirthSelect: React.FC<DateOfBirthSelectProps> = ({ value, onChange, disabled, 'aria-label': ariaLabel }) => {
+  const partLabel = (part: string) => (ariaLabel ? `${ariaLabel} (${part})` : part);
   const parts = value ? value.split('-') : [];
   const year = parts[0] || '';
   const month = parts[1] || '';
@@ -53,6 +56,7 @@ const DateOfBirthSelect: React.FC<DateOfBirthSelectProps> = ({ value, onChange, 
       <select
         disabled={disabled}
         value={day}
+        aria-label={partLabel('day')}
         onChange={(e) => handleChange('day', e.target.value)}
         className="flex-1 min-w-0 h-10 px-1 sm:px-2 border border-gray-300 rounded-md text-sm sm:text-base bg-white outline-none focus:ring-2 focus:ring-cyan-500 disabled:bg-gray-100 disabled:text-gray-500"
       >
@@ -63,6 +67,7 @@ const DateOfBirthSelect: React.FC<DateOfBirthSelectProps> = ({ value, onChange, 
       <select
         disabled={disabled}
         value={month}
+        aria-label={partLabel('month')}
         onChange={(e) => handleChange('month', e.target.value)}
         className="flex-1 min-w-0 h-10 px-1 sm:px-2 border border-gray-300 rounded-md text-sm sm:text-base bg-white outline-none focus:ring-2 focus:ring-cyan-500 disabled:bg-gray-100 disabled:text-gray-500"
       >
@@ -73,6 +78,7 @@ const DateOfBirthSelect: React.FC<DateOfBirthSelectProps> = ({ value, onChange, 
       <select
         disabled={disabled}
         value={year}
+        aria-label={partLabel('year')}
         onChange={(e) => handleChange('year', e.target.value)}
         className="flex-[1.2] min-w-0 h-10 px-1 sm:px-2 border border-gray-300 rounded-md text-sm sm:text-base bg-white outline-none focus:ring-2 focus:ring-cyan-500 disabled:bg-gray-100 disabled:text-gray-500"
       >

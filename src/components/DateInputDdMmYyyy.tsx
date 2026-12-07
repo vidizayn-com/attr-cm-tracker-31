@@ -10,6 +10,7 @@ interface DateInputDdMmYyyyProps {
   className?: string;
   placeholder?: string;
   id?: string;
+  'aria-label'?: string;
 }
 
 // Convert YYYY-MM-DD -> DD/MM/YYYY
@@ -60,6 +61,7 @@ const DateInputDdMmYyyy: React.FC<DateInputDdMmYyyyProps> = ({
   className = '',
   placeholder = 'dd/mm/yyyy',
   id,
+  'aria-label': ariaLabel,
 }) => {
   const [displayText, setDisplayText] = useState(() => isoToDdMmYyyy(value));
   const hiddenDateRef = useRef<HTMLInputElement>(null);
@@ -104,6 +106,7 @@ const DateInputDdMmYyyy: React.FC<DateInputDdMmYyyyProps> = ({
     <div className="relative flex items-center w-full">
       <Input
         id={id}
+        aria-label={ariaLabel}
         type="text"
         value={displayText}
         onChange={handleTextChange}
@@ -129,6 +132,7 @@ const DateInputDdMmYyyy: React.FC<DateInputDdMmYyyyProps> = ({
         }}
         className={`absolute right-3 p-1 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
         title="Open calendar"
+        aria-label={ariaLabel ? `${ariaLabel}: open calendar` : "Open calendar"}
       >
         <Calendar className="w-4 h-4" />
       </button>

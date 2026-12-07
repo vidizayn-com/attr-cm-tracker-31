@@ -91,12 +91,12 @@ const HEM_OPTIONS = ["Normal", "Abnormal", "Not Done"];
 
 // Hematology result dropdown (same options as the registration form). A legacy free-text value stays
 // visible so the doctor can re-select it; the report rules treat unknown text as "not recognised".
-function HemSelect({ value, disabled, onChange }: { value?: string; disabled: boolean; onChange: (v: string) => void }) {
+function HemSelect({ value, disabled, onChange, 'aria-label': ariaLabel }: { value?: string; disabled: boolean; onChange: (v: string) => void; 'aria-label'?: string }) {
   const v = safeText(value).trim();
   const legacy = v && !HEM_OPTIONS.includes(v) ? v : null;
   return (
     <Select disabled={disabled} value={v || undefined} onValueChange={onChange}>
-      <SelectTrigger className="w-full h-10 border-slate-200">
+      <SelectTrigger className="w-full h-10 border-slate-200" aria-label={ariaLabel}>
         <SelectValue placeholder="Select Status" />
       </SelectTrigger>
       <SelectContent>
@@ -109,10 +109,10 @@ function HemSelect({ value, disabled, onChange }: { value?: string; disabled: bo
   );
 }
 
-function YesNoSelect({ value, disabled, onChange }: { value?: string; disabled: boolean; onChange: (v: string) => void }) {
+function YesNoSelect({ value, disabled, onChange, 'aria-label': ariaLabel }: { value?: string; disabled: boolean; onChange: (v: string) => void; 'aria-label'?: string }) {
   return (
     <Select disabled={disabled} value={safeText(value) || undefined} onValueChange={onChange}>
-      <SelectTrigger className="w-full h-10 border-slate-200">
+      <SelectTrigger className="w-full h-10 border-slate-200" aria-label={ariaLabel}>
         <SelectValue placeholder="Select" />
       </SelectTrigger>
       <SelectContent>
@@ -889,39 +889,51 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
   const otherButtonsDisabled = isEditing;
 
+  // View mode: fields are disabled only to stop edits, so their values must stay fully readable (the shared
+  // components dim disabled controls to 50% opacity, which made the record hard to read). Edit mode keeps the dimmed
+  // look, so locked fields still stand out from editable ones there.
+  const readableWhenLocked = isEditing
+    ? ""
+    : "[&_input:disabled]:opacity-100 [&_input:disabled]:text-slate-900 [&_input:disabled]:cursor-default " +
+      "[&_textarea:disabled]:opacity-100 [&_textarea:disabled]:text-slate-900 [&_textarea:disabled]:cursor-default " +
+      "[&_select:disabled]:opacity-100 [&_select:disabled]:text-slate-900 [&_select:disabled]:cursor-default " +
+      "[&_button[role=combobox]:disabled]:opacity-100 [&_button[role=combobox]:disabled]:text-slate-900 [&_button[role=combobox]:disabled]:cursor-default";
+
   return (
     <Layout>
-      <div className="p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div>
+      <div className={`p-4 sm:p-6 ${readableWhenLocked}`}>
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold text-slate-800">Patient Details</h1>
-            <div className="text-slate-500 text-sm">
+            <div className="text-slate-600 text-sm break-words">
               {fullName} • ID: {patient.id}
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2.5 items-center">
-            <Link to={`/patients/${patient.documentId || patient.id}/assign`} className={uiDisabledClass(otherButtonsDisabled)}>
-              <Button className="bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-5 h-10 shadow-sm transition-all">
+          {/* Phone: a 2-column grid of full-width buttons under the title; wider screens: one row beside it. */}
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5 sm:items-center">
+            <Link to={`/patients/${patient.documentId || patient.id}/assign`} className={`w-full sm:w-auto ${uiDisabledClass(otherButtonsDisabled)}`}>
+              <Button className="w-full sm:w-auto bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all">
                 <UserPlus className="w-4 h-4 mr-2" />
                 Assign Patient
               </Button>
             </Link>
 
             <Button
-              className={`bg-[hsl(184,94%,34%)] hover:bg-[hsl(184,94%,28%)] text-white rounded-xl px-5 h-10 shadow-sm transition-all ${uiDisabledClass(
+              className={`w-full sm:w-auto bg-[hsl(184,94%,34%)] hover:bg-[hsl(184,94%,28%)] text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all ${uiDisabledClass(
                 otherButtonsDisabled
               )}`}
               onClick={handleGeneratePDF}
             >
               <FileBarChart className="w-4 h-4 mr-2" />
-              Generate PDF Report
+              <span className="sm:hidden">PDF Report</span>
+              <span className="hidden sm:inline">Generate PDF Report</span>
             </Button>
 
 
             {!isEditing ? (
               <Button
-                className="bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-5 h-10 shadow-sm transition-all"
+                className="w-full sm:w-auto bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all"
                 onClick={startEdit}
               >
                 <Pencil className="w-4 h-4 mr-2" />
@@ -930,20 +942,20 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             ) : (
               <>
                 <Button
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-5 h-10 shadow-sm transition-all"
+                  className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all"
                   onClick={save}
                 >
                   <Save className="w-4 h-4 mr-2" />
                   Save
                 </Button>
-                <Button variant="outline" className="rounded-xl px-5 h-10 border-slate-300 hover:bg-slate-800 hover:text-white hover:border-slate-800" onClick={cancelEdit}>
+                <Button variant="outline" className="w-full sm:w-auto rounded-xl px-3 sm:px-5 h-10 border-slate-300 hover:bg-slate-800 hover:text-white hover:border-slate-800" onClick={cancelEdit}>
                   Cancel
                 </Button>
               </>
             )}
 
-            <Link to="/patients">
-              <Button variant="outline" className="rounded-xl px-5 h-10 border-slate-300 hover:bg-slate-800 hover:text-white hover:border-slate-800">
+            <Link to="/patients" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto rounded-xl px-3 sm:px-5 h-10 border-slate-300 hover:bg-slate-800 hover:text-white hover:border-slate-800">
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back
               </Button>
@@ -957,10 +969,10 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               <CardTitle>Patient Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-3">
                 <div>
                   <div className="text-xs text-slate-500 mb-1">First Name <span className="text-red-500">*</span></div>
-                  <Input
+                  <Input aria-label="First Name"
                     value={safeText(draft.firstName)}
                     disabled={!isEditing}
                     onChange={(e) => setDraft({ ...draft, firstName: e.target.value } as any)}
@@ -968,7 +980,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 </div>
                 <div>
                   <div className="text-xs text-slate-500 mb-1">Last Name <span className="text-red-500">*</span></div>
-                  <Input
+                  <Input aria-label="Last Name"
                     value={safeText(draft.lastName)}
                     disabled={!isEditing}
                     onChange={(e) => setDraft({ ...draft, lastName: e.target.value } as any)}
@@ -983,7 +995,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   onValueChange={(v) => setDraft({ ...draft, gender: v === "unspecified" ? null : v } as any)}
                   disabled={!isEditing}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Gender">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white">
@@ -995,10 +1007,10 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 </Select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-3">
                 <div>
                   <div className="text-xs text-slate-500 mb-1">Date of Birth</div>
-                  <DateOfBirthSelect
+                  <DateOfBirthSelect aria-label="Date of Birth"
                     value={safeText((draft as any).dateOfBirth)}
                     disabled={!isEditing}
                     onChange={(val) => setDraft({ ...draft, dateOfBirth: val } as any)}
@@ -1006,7 +1018,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 </div>
                 <div>
                   <div className="text-xs text-slate-500 mb-1">Contact Number <span className="text-red-500">*</span></div>
-                  <Input
+                  <Input aria-label="Contact Number"
                     value={safeText((draft as any).contactNumber)}
                     disabled={!isEditing}
                     onChange={(e) => setDraft({ ...draft, contactNumber: e.target.value } as any)}
@@ -1014,10 +1026,10 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-3">
                 <div>
                   <div className="text-xs text-slate-500 mb-1">Last Visit <span className="text-red-500">*</span></div>
-                  <DateInputDdMmYyyy
+                  <DateInputDdMmYyyy aria-label="Last Visit"
                     value={safeText((draft as any).lastVisit)}
                     disabled={!isEditing}
                     onChange={(isoVal) => setDraft({ ...draft, lastVisit: isoVal } as any)}
@@ -1025,7 +1037,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 </div>
                 <div>
                   <div className="text-xs text-slate-500 mb-1">Next Appointment <span className="text-red-500">*</span></div>
-                  <DateInputDdMmYyyy
+                  <DateInputDdMmYyyy aria-label="Next Appointment"
                     value={safeText((draft as any).nextAppointment)}
                     disabled={!isEditing}
                     onChange={(isoVal) => setDraft({ ...draft, nextAppointment: isoVal || null } as any)}
@@ -1035,7 +1047,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
               <div>
                 <div className="text-xs text-slate-500 mb-1">Email <span className="text-red-500">*</span></div>
-                <Input
+                <Input aria-label="Email"
                   value={safeText((draft as any).email)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, email: e.target.value } as any)}
@@ -1044,7 +1056,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
               <div>
                 <div className="text-xs text-slate-500 mb-1">Address</div>
-                <Input
+                <Input aria-label="Address"
                   value={safeText((draft as any).address)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, address: e.target.value } as any)}
@@ -1053,14 +1065,14 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
               <div>
                 <div className="text-xs text-slate-500 mb-1">Clinical Status</div>
-                <Textarea
+                <Textarea aria-label="Clinical Status"
                   value={safeText((draft as any).clinicalStatus)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalStatus: e.target.value } as any)}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-3">
                 <div>
                   <div className="text-xs text-slate-500 mb-1">KVKK Consent Status</div>
                   <Select
@@ -1068,7 +1080,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                     onValueChange={(v) => setDraft({ ...draft, kvkkConsentStatus: v } as any)}
                     disabled={!isEditing}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="KVKK Consent Status">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
@@ -1080,7 +1092,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 </div>
                 <div>
                   <div className="text-xs text-slate-500 mb-1">KVKK Consent At</div>
-                  <DateInputDdMmYyyy
+                  <DateInputDdMmYyyy aria-label="KVKK Consent At"
                     value={safeText((draft as any).kvkkConsentAt)}
                     disabled={!isEditing}
                     onChange={(isoVal) => setDraft({ ...draft, kvkkConsentAt: isoVal || null } as any)}
@@ -1095,7 +1107,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   onValueChange={(v) => setDraft({ ...draft, statu: v } as any)}
                   disabled={!isEditing}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Status">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white">
@@ -1111,7 +1123,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               {safeText((draft as any).statu) === "Amyloidosis was ruled out" && (
                 <div>
                   <div className="text-xs text-slate-500 mb-1">Reason</div>
-                  <Textarea
+                  <Textarea aria-label="Reason"
                     value={safeText((draft as any).cancellationReason)}
                     disabled={!isEditing}
                     onChange={(e) => setDraft({ ...draft, cancellationReason: e.target.value } as any)}
@@ -1132,7 +1144,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                       onValueChange={(v) => setDraft({ ...draft, patientType: v } as any)}
                       disabled={!isEditing}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Patient Type">
                         <SelectValue placeholder="Select patient type" />
                       </SelectTrigger>
                       <SelectContent className="bg-white">
@@ -1149,7 +1161,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                         Treatment Start Date
                         <FieldTooltip text="The baseline date Current Treatment Month and all treatment reminders are calculated from." />
                       </div>
-                      <DateInputDdMmYyyy
+                      <DateInputDdMmYyyy aria-label="Treatment Start Date"
                         value={safeText((draft as any).treatmentStartDate)}
                         disabled={!isEditing}
                         onChange={(isoVal) => setDraft({ ...draft, treatmentStartDate: isoVal || null } as any)}
@@ -1260,7 +1272,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   <span className="text-xs font-normal text-slate-400">(required before the report can be generated)</span>
                   <FieldTooltip text="Free-text notes about the patient's treatment, included in the generated PDF report." />
                 </div>
-                <Textarea
+                <Textarea aria-label="Treatment Details"
                   value={safeText((draft as any).treatmentDetails)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, treatmentDetails: e.target.value } as any)}
@@ -1293,7 +1305,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                       Last Report Date
                       <FieldTooltip text="The date the most recently filed report covers. Updating this also marks the most recently passed treatment reminder as addressed and automatically recalculates Report Deadline (Last Report Date + 3 calendar months)." />
                     </div>
-                    <DateInputDdMmYyyy
+                    <DateInputDdMmYyyy aria-label="Last Report Date"
                       value={safeText((draft as any).lastReportDate)}
                       disabled={!isEditing}
                       onChange={(newDate) => {
@@ -1317,7 +1329,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                       Report Deadline
                       <FieldTooltip text="Automatically set to Last Report Date + 3 calendar months. Drives the report renewal warnings shown on the dashboard and Report Tracker — adjust it manually only if the renewal date is genuinely different." />
                     </div>
-                    <DateInputDdMmYyyy
+                    <DateInputDdMmYyyy aria-label="Report Deadline"
                       value={safeText((draft as any).reportDeadline)}
                       disabled={!isEditing}
                       onChange={(isoVal) => setDraft({ ...draft, reportDeadline: isoVal || null } as any)}
@@ -1350,7 +1362,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                       value={selectedCardiologistDocId || ""}
                       onValueChange={(v) => setSelectedCardiologistDocId(v)}
                     >
-                      <SelectTrigger className={!selectedCardiologistDocId ? "border-red-300" : ""}>
+                      <SelectTrigger aria-label="Primary Cardiologist" className={!selectedCardiologistDocId ? "border-red-300" : ""}>
                         <SelectValue placeholder="Select a cardiologist" />
                       </SelectTrigger>
                       <SelectContent className="bg-white">
@@ -1385,7 +1397,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
 
               <div className="flex items-center gap-2 pt-2">
-                <Checkbox
+                <Checkbox aria-label="Permission to share caregiver information received"
                   checked={Boolean((draft as any).allowCaregiver)}
                   disabled={!isEditing}
                   onCheckedChange={(v) => setDraft({ ...draft, allowCaregiver: Boolean(v) } as any)}
@@ -1420,7 +1432,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                       <div className="w-[200px]">
                         <div className="text-xs text-slate-500 mb-1">Filter by Test</div>
                         <Select value={filterTest} onValueChange={setFilterTest}>
-                          <SelectTrigger>
+                          <SelectTrigger aria-label="Filter by Test">
                             <SelectValue placeholder="All Tests" />
                           </SelectTrigger>
                           <SelectContent>
@@ -1437,7 +1449,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                       <div className="w-[150px]">
                         <div className="text-xs text-slate-500 mb-1">Sort by Date</div>
                         <Select value={sortOrder} onValueChange={(v: "asc" | "desc") => setSortOrder(v)}>
-                          <SelectTrigger>
+                          <SelectTrigger aria-label="Sort by Date">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1483,7 +1495,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <Checkbox
+                <Checkbox aria-label="LVH > 12"
                   checked={cf.lvh12}
                   disabled={!isEditing}
                   onCheckedChange={(v) =>
@@ -1503,7 +1515,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
 
               <div className="flex items-center gap-3">
-                <Checkbox
+                <Checkbox aria-label="NT-proBNP > 600 (or) BNP > 150"
                   checked={cf.ntProBnp}
                   disabled={!isEditing}
                   onCheckedChange={(v) =>
@@ -1511,7 +1523,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   }
                 />
                 <div className="text-sm text-slate-700 flex-1">NT-proBNP &gt; 600 (or) BNP &gt; 150</div>
-                <Button variant="outline" size="icon" className="rounded-lg" onClick={() => setShowNtProBnpChart(true)}>
+                <Button variant="outline" size="icon" className="rounded-lg" aria-label="NT-proBNP trend" title="NT-proBNP trend" onClick={() => setShowNtProBnpChart(true)}>
                   <TrendingUp className="w-4 h-4" />
                 </Button>
               </div>
@@ -1519,7 +1531,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               <div className="grid grid-cols-2 gap-3 pl-8">
                 <div>
                   <div className="text-xs text-slate-500 mb-1">NT-proBNP</div>
-                  <Input
+                  <Input aria-label="NT-proBNP"
                     value={safeText(cf.ntProBnpValue)}
                     disabled={!isEditing}
                     onChange={(e) =>
@@ -1529,7 +1541,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 </div>
                 <div>
                   <div className="text-xs text-slate-500 mb-1">BNP</div>
-                  <Input
+                  <Input aria-label="BNP"
                     value={safeText(cf.bnpValue)}
                     disabled={!isEditing}
                     onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, bnpValue: e.target.value } } as any)}
@@ -1538,7 +1550,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
 
               <div className="flex items-center gap-3">
-                <Checkbox
+                <Checkbox aria-label="GFR > 30 ml/min/1.73 m²"
                   checked={cf.gfr30}
                   disabled={!isEditing}
                   onCheckedChange={(v) =>
@@ -1546,14 +1558,14 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   }
                 />
                 <div className="text-sm text-slate-700 flex-1">GFR &gt; 30 ml/min/1.73 m²</div>
-                <Button variant="outline" size="icon" className="rounded-lg" onClick={() => setShowGfrChart(true)}>
+                <Button variant="outline" size="icon" className="rounded-lg" aria-label="GFR trend" title="GFR trend" onClick={() => setShowGfrChart(true)}>
                   <TrendingUp className="w-4 h-4" />
                 </Button>
               </div>
 
               <div className="pl-8">
                 <div className="text-xs text-slate-500 mb-1">GFR</div>
-                <Input
+                <Input aria-label="GFR"
                   value={safeText(cf.gfr30Value)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, gfr30Value: e.target.value } } as any)}
@@ -1579,7 +1591,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 ["taviAorticStenosis", "TAVI / Aortic Stenosis"],
               ].map(([key, label]) => (
                 <div key={key} className="flex items-center gap-2">
-                  <Checkbox
+                  <Checkbox aria-label={label}
                     checked={Boolean((rf as any)[key])}
                     disabled={!isEditing}
                     onCheckedChange={(v) =>
@@ -1592,7 +1604,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
               <div className="pt-2">
                 <div className="flex items-center gap-2 mb-2">
-                  <Checkbox
+                  <Checkbox aria-label="Other / Doctor’s Comment"
                     checked={rf.other}
                     disabled={!isEditing}
                     onCheckedChange={(v) => setDraft({ ...draft, redFlagSymptoms: { ...rf, other: Boolean(v) } } as any)}
@@ -1606,6 +1618,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                     setDraft({ ...draft, redFlagSymptoms: { ...rf, otherValue: e.target.value } } as any)
                   }
                   placeholder="Notes..."
+                  aria-label="Other / Doctor’s Comment notes"
                 />
               </div>
             </CardContent>
@@ -1735,7 +1748,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
               <div>
                 <div className="text-xs text-slate-500 mb-1">Ejection Fraction (EF) %</div>
-                <Input
+                <Input aria-label="Ejection Fraction (EF) %"
                   value={safeText(cf.echoEfValue)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, echoEfValue: e.target.value } } as any)}
@@ -1744,7 +1757,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">IVS Thickness (mm)</div>
-                <Input
+                <Input aria-label="IVS Thickness (mm)"
                   value={safeText(cf.echoIvsValue)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, echoIvsValue: e.target.value } } as any)}
@@ -1753,7 +1766,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">PW Thickness (mm)</div>
-                <Input
+                <Input aria-label="PW Thickness (mm)"
                   value={safeText(cf.echoPwValue)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, echoPwValue: e.target.value } } as any)}
@@ -1762,7 +1775,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">Diastolic Dysf. (SDD)</div>
-                <Input
+                <Input aria-label="Diastolic Dysf. (SDD)"
                   value={safeText(cf.echoSddValue)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, echoSddValue: e.target.value } } as any)}
@@ -1771,7 +1784,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">LA Diameter (mm)</div>
-                <Input
+                <Input aria-label="LA Diameter (mm)"
                   value={safeText(cf.echoLaValue)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, echoLaValue: e.target.value } } as any)}
@@ -1799,7 +1812,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   value={cf.nmBoneScintigraphyGrade || undefined}
                   onValueChange={(val) => setDraft({ ...draft, clinicalFindings: { ...cf, nmBoneScintigraphyGrade: val } } as any)}
                 >
-                  <SelectTrigger className="w-full h-10 border-slate-200">
+                  <SelectTrigger aria-label="Bone Scintigraphy Uptake (GRADE)" className="w-full h-10 border-slate-200">
                     <SelectValue placeholder="Select Grade" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1831,7 +1844,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   value={cf.geneticsAnomaly || undefined}
                   onValueChange={(val) => setCF({ geneticsAnomaly: val, ...(val !== "ATTRv" ? { attrvBasis: "" } : {}) })}
                 >
-                  <SelectTrigger className="w-full h-10 border-slate-200">
+                  <SelectTrigger aria-label="Genetic Anomaly" className="w-full h-10 border-slate-200">
                     <SelectValue placeholder="Select Result" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1850,7 +1863,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                     value={cf.attrvBasis || undefined}
                     onValueChange={(val) => setCF({ attrvBasis: val })}
                   >
-                    <SelectTrigger className="w-full h-10 border-slate-200">
+                    <SelectTrigger aria-label="ATTRv basis (SUT 4.2.70) — required for the first report" className="w-full h-10 border-slate-200">
                       <SelectValue placeholder="Select basis" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1877,7 +1890,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <div className="text-xs text-slate-500 mb-1">Serum Immunofixation Electrophoresis</div>
-                <HemSelect
+                <HemSelect aria-label="Serum Immunofixation Electrophoresis"
                   value={cf.hemSerumImmunofixation}
                   disabled={!isEditing}
                   onChange={(val) => setCF({ hemSerumImmunofixation: val })}
@@ -1885,7 +1898,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">Urine Immunofixation Electrophoresis (24 h)</div>
-                <HemSelect
+                <HemSelect aria-label="Urine Immunofixation Electrophoresis (24 h)"
                   value={cf.hemUrineImmunofixation}
                   disabled={!isEditing}
                   onChange={(val) => setCF({ hemUrineImmunofixation: val })}
@@ -1893,7 +1906,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">Plasma Capillary Protein Electrophoresis</div>
-                <HemSelect
+                <HemSelect aria-label="Plasma Capillary Protein Electrophoresis"
                   value={cf.hemPlasmaElectrophoresis}
                   disabled={!isEditing}
                   onChange={(val) => setCF({ hemPlasmaElectrophoresis: val })}
@@ -1901,7 +1914,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">Free Light Chain Analysis</div>
-                <HemSelect
+                <HemSelect aria-label="Free Light Chain Analysis"
                   value={cf.hemFreeLightChain}
                   disabled={!isEditing}
                   onChange={(val) => setCF({ hemFreeLightChain: val })}
@@ -1909,7 +1922,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">FLC kappa/lambda ratio (optional)</div>
-                <Input
+                <Input aria-label="FLC kappa/lambda ratio (optional)"
                   value={safeText(cf.flcRatio)}
                   disabled={!isEditing}
                   placeholder="e.g. 0.89"
@@ -1936,7 +1949,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
             </div>
             <div className="flex items-start gap-3 mt-4">
-              <Checkbox
+              <Checkbox aria-label="Hematology specialist excluded monoclonal gammopathy"
                 className="mt-0.5"
                 checked={cf.hematologistExcluded === "Yes"}
                 disabled={!isEditing}
@@ -1970,7 +1983,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <div className="text-xs text-slate-500 mb-1">6-Minute Walk Distance (m) — must be &gt; 100</div>
-                <Input
+                <Input aria-label="6-Minute Walk Distance (m) — must be > 100"
                   value={safeText(cf.walk6mDistance)}
                   disabled={!isEditing}
                   placeholder="e.g. 180"
@@ -1984,7 +1997,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   value={cf.nyhaClass || undefined}
                   onValueChange={(val) => setCF({ nyhaClass: val })}
                 >
-                  <SelectTrigger className="w-full h-10 border-slate-200">
+                  <SelectTrigger aria-label="NYHA Functional Class — must be I–III" className="w-full h-10 border-slate-200">
                     <SelectValue placeholder="Select Class" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1997,7 +2010,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">Severe Liver Failure — must be No (reports 2+)</div>
-                <YesNoSelect
+                <YesNoSelect aria-label="Severe Liver Failure — must be No (reports 2+)"
                   value={cf.severeLiverFailure}
                   disabled={!isEditing}
                   onChange={(val) => setCF({ severeLiverFailure: val })}
@@ -2005,7 +2018,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">Heart Failure Treatment in the Last Year (ICD-10) — Yes (first report)</div>
-                <YesNoSelect
+                <YesNoSelect aria-label="Heart Failure Treatment in the Last Year (ICD-10) — Yes (first report)"
                   value={cf.hfTreatmentLastYear}
                   disabled={!isEditing}
                   onChange={(val) => setCF({ hfTreatmentLastYear: val })}
@@ -2013,7 +2026,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">Liver and/or Heart Transplant — must be No (first report)</div>
-                <YesNoSelect
+                <YesNoSelect aria-label="Liver and/or Heart Transplant — must be No (first report)"
                   value={cf.liverOrHeartTransplant}
                   disabled={!isEditing}
                   onChange={(val) => setCF({ liverOrHeartTransplant: val })}
@@ -2021,7 +2034,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">Modified BMI (mg/dl) = BMI × serum albumin, calculated by the physician — must be &gt; 600 (first report)</div>
-                <Input
+                <Input aria-label="Modified BMI (mg/dl) = BMI × serum albumin, calculated by the physician — must be > 600 (first report)"
                   value={safeText(cf.modifiedBmi)}
                   disabled={!isEditing}
                   placeholder="e.g. 1250"
@@ -2030,7 +2043,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">HF Hospitalization, last 6 months (month 9–15) — must be No (5th report)</div>
-                <YesNoSelect
+                <YesNoSelect aria-label="HF Hospitalization, last 6 months (month 9–15) — must be No (5th report)"
                   value={cf.hospitalizationLast6M}
                   disabled={!isEditing}
                   onChange={(val) => setCF({ hospitalizationLast6M: val })}
@@ -2038,7 +2051,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
               <div>
                 <div className="text-xs text-slate-500 mb-1">IV Diuretic ER Visit, last 6 months (month 9–15) — must be No (5th report)</div>
-                <YesNoSelect
+                <YesNoSelect aria-label="IV Diuretic ER Visit, last 6 months (month 9–15) — must be No (5th report)"
                   value={cf.ivDiureticErLast6M}
                   disabled={!isEditing}
                   onChange={(val) => setCF({ ivDiureticErLast6M: val })}
@@ -2140,7 +2153,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             <div className="mt-2">
               <div className="text-xs text-slate-500 mb-1">Rapor no</div>
               <Select value={String(reportNo)} onValueChange={(v) => setReportNo(Number(v))}>
-                <SelectTrigger className="w-full h-10 border-slate-200">
+                <SelectTrigger aria-label="Rapor no" className="w-full h-10 border-slate-200">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
