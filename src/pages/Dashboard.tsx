@@ -9,6 +9,25 @@ import { strapiGet } from '@/lib/strapiClient';
 import { useUser } from '@/contexts/UserContext';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 
+// The report date is stored as a calendar day (YYYY-MM-DD). Read as a time it is UTC midnight, so a report made a
+// minute ago showed as "about 11 hours ago". Calendar days are compared in local time; real timestamps keep the
+// relative wording.
+function reportAge(value: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [y, m, d] = value.split('-').map(Number);
+    const day = new Date(y, m - 1, d);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const days = Math.round((today.getTime() - day.getTime()) / 86400000);
+    if (days < 0) return day.toLocaleDateString('tr-TR'); // a future date: show it, do not call it "Today"
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 30) return `${days} days ago`;
+    return formatDistanceToNow(day, { addSuffix: true });
+  }
+  return formatDistanceToNow(new Date(value), { addSuffix: true });
+}
+
 // Chart configuration
 const chartConfig = {
   count: {
@@ -380,7 +399,7 @@ const Dashboard = () => {
                         className="flex justify-between items-center p-2.5 bg-emerald-50 hover:bg-emerald-100/80 rounded-xl cursor-pointer transition-colors"
                       >
                         <span className="text-sm font-medium text-slate-800">Patient: {p.patient?.name || p.name}</span>
-                        <span className="text-xs font-medium text-emerald-700">{p.createdAt ? formatDistanceToNow(new Date(p.createdAt), {addSuffix: true}) : 'Recently'}</span>
+                        <span className="text-xs font-medium text-emerald-700">{p.createdAt ? reportAge(p.createdAt) : 'Recently'}</span>
                       </div>
                     ))}
                   </div>

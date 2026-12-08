@@ -303,7 +303,8 @@ const PatientList = () => {
         statusFilter,
       });
 
-      const exportRows = response?.data || [];
+      // strapiPost already unwraps the response's `data`, so this is normally the row array itself.
+      const exportRows: any[] = Array.isArray(response) ? response : Array.isArray(response?.data) ? response.data : [];
       if (!exportRows.length) {
         toast.warning("No patients match your search/filter parameters.");
         return;
