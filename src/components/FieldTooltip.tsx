@@ -10,7 +10,7 @@ const FieldTooltip: React.FC<{ text: string }> = ({ text }) => (
     <TooltipTrigger asChild>
       <button
         type="button"
-        className="inline-flex text-slate-400 hover:text-slate-600 align-middle"
+        className="inline-flex text-slate-500 hover:text-slate-600 align-middle"
         aria-label="More information"
       >
         <Info className="w-3.5 h-3.5" />

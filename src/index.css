@@ -14,16 +14,16 @@
     --popover: 0 0% 100%;
     --popover-foreground: 184 91% 17%;
 
-    --primary: 184 58% 44%; /* #29a8b6 */
+    --primary: 185 90% 26%; /* #077580 (AA on white) */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 184 44% 94%;
     --secondary-foreground: 184 91% 17%;
 
     --muted: 184 44% 94%;
-    --muted-foreground: 184 25% 45%;
+    --muted-foreground: 200 16% 40%;
 
-    --accent: 184 94% 34%; /* #089bab */
+    --accent: 185 90% 26%; /* #077580 */
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
@@ -35,9 +35,9 @@
 
     --radius: 0.5rem;
 
-    --sidebar-background: 184 94% 34%; /* #089bab */
+    --sidebar-background: 184 94% 34%; /* #077580 */
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 184 58% 44%; /* #29a8b6 */
+    --sidebar-primary: 184 58% 44%; /* #077580 */
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 184 58% 44%;
     --sidebar-accent-foreground: 0 0% 100%;
@@ -55,7 +55,7 @@
     --popover: 184 91% 8%;
     --popover-foreground: 184 44% 94%;
 
-    --primary: 184 58% 44%;
+    --primary: 185 90% 26%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 184 50% 15%;
@@ -175,7 +175,7 @@
 
 .widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
 .widget-title { margin: 0; font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-.widget-action { color: #089bab; text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+.widget-action { color: #077580; text-decoration: none; font-size: 0.85rem; font-weight: 600; }
 .widget-action:hover { text-decoration: underline; }
 
 .chart-widget { grid-column: span 12; display: flex; flex-direction: column; min-height: 400px; }

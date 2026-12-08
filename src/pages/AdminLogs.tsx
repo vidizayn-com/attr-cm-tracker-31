@@ -53,46 +53,46 @@ type LogsResponse = {
 };
 
 const TABS: { key: string; label: string }[] = [
-  { key: 'all', label: 'Tümü' },
-  { key: 'user', label: 'Kullanıcı işlemleri' },
-  { key: 'auth', label: 'Giriş & güvenlik' },
-  { key: 'view', label: 'Hasta görüntüleme' },
-  { key: 'system', label: 'Sistem & işler' },
-  { key: 'email', label: 'E-postalar' },
-  { key: 'error', label: 'Hatalar & uyarılar' },
+  { key: 'all', label: 'All' },
+  { key: 'user', label: 'User actions' },
+  { key: 'auth', label: 'Sign-in & security' },
+  { key: 'view', label: 'Patient views' },
+  { key: 'system', label: 'System & jobs' },
+  { key: 'email', label: 'Emails' },
+  { key: 'error', label: 'Errors & warnings' },
 ];
 
 const CATEGORY: Record<string, { label: string; color: string }> = {
-  auth: { label: 'Giriş', color: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
-  security: { label: 'Güvenlik', color: 'bg-red-100 text-red-700 border-red-200' },
-  patient: { label: 'Hasta', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-  assignment: { label: 'Atama', color: 'bg-blue-100 text-blue-700 border-blue-200' },
-  clinical: { label: 'Klinik veri', color: 'bg-teal-100 text-teal-700 border-teal-200' },
-  invitation: { label: 'Davet', color: 'bg-purple-100 text-purple-700 border-purple-200' },
-  profile: { label: 'Profil', color: 'bg-slate-100 text-slate-600 border-slate-200' },
-  admin: { label: 'Yönetici', color: 'bg-amber-100 text-amber-700 border-amber-200' },
-  export: { label: 'Dışa aktarma', color: 'bg-rose-100 text-rose-700 border-rose-200' },
-  view: { label: 'Görüntüleme', color: 'bg-sky-100 text-sky-700 border-sky-200' },
-  email: { label: 'E-posta', color: 'bg-cyan-100 text-cyan-700 border-cyan-200' },
-  job: { label: 'Sistem işi', color: 'bg-violet-100 text-violet-700 border-violet-200' },
-  system: { label: 'Sistem', color: 'bg-zinc-100 text-zinc-600 border-zinc-200' },
-  marker: { label: 'İşaretçi', color: 'bg-zinc-100 text-zinc-500 border-zinc-200' },
-  other: { label: 'Diğer', color: 'bg-slate-100 text-slate-600 border-slate-200' },
+  auth: { label: 'Sign-in', color: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
+  security: { label: 'Security', color: 'bg-red-100 text-red-700 border-red-200' },
+  patient: { label: 'Patient', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+  assignment: { label: 'Assignment', color: 'bg-blue-100 text-blue-700 border-blue-200' },
+  clinical: { label: 'Clinical data', color: 'bg-teal-100 text-teal-700 border-teal-200' },
+  invitation: { label: 'Invitation', color: 'bg-purple-100 text-purple-700 border-purple-200' },
+  profile: { label: 'Profile', color: 'bg-slate-100 text-slate-600 border-slate-200' },
+  admin: { label: 'Admin', color: 'bg-amber-100 text-amber-700 border-amber-200' },
+  export: { label: 'Export', color: 'bg-rose-100 text-rose-700 border-rose-200' },
+  view: { label: 'View', color: 'bg-sky-100 text-sky-700 border-sky-200' },
+  email: { label: 'Email', color: 'bg-cyan-100 text-cyan-700 border-cyan-200' },
+  job: { label: 'System job', color: 'bg-violet-100 text-violet-700 border-violet-200' },
+  system: { label: 'System', color: 'bg-zinc-100 text-zinc-600 border-zinc-200' },
+  marker: { label: 'Marker', color: 'bg-zinc-100 text-zinc-500 border-zinc-200' },
+  other: { label: 'Other', color: 'bg-slate-100 text-slate-600 border-slate-200' },
 };
 
 const ACTOR: Record<string, { label: string; color: string }> = {
-  doctor: { label: 'Hekim', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  admin: { label: 'Yönetici', color: 'bg-amber-50 text-amber-700 border-amber-200' },
-  system: { label: 'Sistem', color: 'bg-zinc-50 text-zinc-600 border-zinc-200' },
-  anonymous: { label: 'Anonim', color: 'bg-red-50 text-red-600 border-red-200' },
-  monitor: { label: 'İzleyici', color: 'bg-sky-50 text-sky-700 border-sky-200' },
+  doctor: { label: 'Doctor', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  admin: { label: 'Admin', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+  system: { label: 'System', color: 'bg-zinc-50 text-zinc-600 border-zinc-200' },
+  anonymous: { label: 'Anonymous', color: 'bg-red-50 text-red-600 border-red-200' },
+  monitor: { label: 'Monitor', color: 'bg-sky-50 text-sky-700 border-sky-200' },
 };
 
 const LIVE_OPTIONS = [
-  { value: '5', label: '5 sn' },
-  { value: '15', label: '15 sn' },
-  { value: '30', label: '30 sn' },
-  { value: '60', label: '60 sn' },
+  { value: '5', label: '5 s' },
+  { value: '15', label: '15 s' },
+  { value: '30', label: '30 s' },
+  { value: '60', label: '60 s' },
 ];
 
 function formatTimestamp(iso: string) {
@@ -107,8 +107,8 @@ function statusChip(row: LogRow) {
     const color = c >= 500 ? 'bg-red-100 text-red-700' : c >= 400 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
     return <Badge className={`${color} text-xs font-mono`}>{c}</Badge>;
   }
-  if (row.severity === 'error') return <Badge className="bg-red-100 text-red-700 text-xs">hata</Badge>;
-  if (row.severity === 'warn') return <Badge className="bg-amber-100 text-amber-700 text-xs">uyarı</Badge>;
+  if (row.severity === 'error') return <Badge className="bg-red-100 text-red-700 text-xs">error</Badge>;
+  if (row.severity === 'warn') return <Badge className="bg-amber-100 text-amber-700 text-xs">warning</Badge>;
   return <span className="text-slate-300">—</span>;
 }
 
@@ -169,10 +169,10 @@ const AdminLogs = () => {
 
       const res = await fetch(`${STRAPI_URL}/api/auth/panel/logs?${params.toString()}`, { headers: { Authorization: header } });
 
-      if (res.status === 401) return lock('Kullanıcı adı veya şifre hatalı.');
-      if (res.status === 429) return lock('Çok fazla hatalı deneme. Bir süre sonra tekrar deneyin.');
-      if (res.status === 503) return lock('Log izleme bu sunucuda kapalı: ADMIN_LOGS_USER / ADMIN_LOGS_PASS tanımlı değil.');
-      if (!res.ok) throw new Error('Kayıtlar yüklenemedi.');
+      if (res.status === 401) return lock('Incorrect username or password.');
+      if (res.status === 429) return lock('Too many failed attempts. Try again later.');
+      if (res.status === 503) return lock('Log monitoring is disabled on this server: ADMIN_LOGS_USER / ADMIN_LOGS_PASS are not set.');
+      if (!res.ok) throw new Error('Could not load the logs.');
 
       const data: LogsResponse = await res.json();
       setRows(data.rows || []);
@@ -180,7 +180,7 @@ const AdminLogs = () => {
       setCounts(data.counts || {});
       setUpdatedAt(new Date());
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Kayıtlar yüklenemedi.');
+      toast.error(e instanceof Error ? e.message : 'Could not load the logs.');
     } finally {
       setLoading(false);
       setCheckingGuard(false);
@@ -205,7 +205,7 @@ const AdminLogs = () => {
 
   const handleUnlock = () => {
     if (!guardUser || !guardPass) {
-      setGuardError('Kullanıcı adı ve şifre gerekli.');
+      setGuardError('Username and password are required.');
       return;
     }
     setGuardError('');
@@ -235,27 +235,27 @@ const AdminLogs = () => {
   if (!authHeader) {
     return (
       <div className="min-h-screen bg-[#f4f9f9] relative overflow-hidden font-sans flex items-center justify-center p-4">
-        <div className="ambient-shape shape-1" style={{ top: '-10%', right: '-5%', background: '#089bab', width: '600px', height: '600px' }}></div>
+        <div className="ambient-shape shape-1" style={{ top: '-10%', right: '-5%', background: '#077580', width: '600px', height: '600px' }}></div>
         <div className="ambient-shape shape-2" style={{ bottom: '-10%', left: '-5%', background: '#6366f1', opacity: 0.15 }}></div>
 
         <div className="glass-card w-full max-w-md relative z-10 !p-8 shadow-2xl border-white/40 border">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-2xl bg-gradient-to-br from-[#089bab] to-teal-600 text-white shadow-md mx-auto">
+            <div className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-2xl bg-gradient-to-br from-[#077580] to-teal-600 text-white shadow-md mx-auto">
               <ClipboardList className="w-8 h-8" />
             </div>
             <h1 className="text-[1.6rem] font-bold text-slate-800 mb-2 leading-tight">Activity Monitor</h1>
-            <p className="text-slate-500 text-sm">Bu sayfaya erişmek için izleme kimlik bilgilerinizi girin.</p>
+            <p className="text-slate-500 text-sm">Enter your monitoring credentials to access this page.</p>
           </div>
 
           <div className="space-y-5">
             <div>
               <label className="block text-slate-600 font-medium mb-2 text-sm">Username</label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <Input
                   value={guardUser}
                   onChange={(e) => setGuardUser(e.target.value)}
-                  className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-[#089bab] focus:ring-[#089bab]/20 transition-all font-medium"
+                  className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-[#077580] focus:ring-[#077580]/20 transition-all font-medium"
                   placeholder="Username"
                   autoFocus
                 />
@@ -264,13 +264,13 @@ const AdminLogs = () => {
             <div>
               <label className="block text-slate-600 font-medium mb-2 text-sm">Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <Input
                   type="password"
                   value={guardPass}
                   onChange={(e) => setGuardPass(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleUnlock()}
-                  className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-[#089bab] focus:ring-[#089bab]/20 transition-all"
+                  className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-[#077580] focus:ring-[#077580]/20 transition-all"
                   placeholder="••••••••"
                 />
               </div>
@@ -279,7 +279,7 @@ const AdminLogs = () => {
             <Button
               onClick={handleUnlock}
               disabled={checkingGuard}
-              className="w-full h-12 bg-gradient-to-r from-[#089bab] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white text-lg font-semibold rounded-xl shadow-md transition-all duration-200 hover:-translate-y-0.5"
+              className="w-full h-12 bg-gradient-to-r from-[#077580] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white text-lg font-semibold rounded-xl shadow-md transition-all duration-200 hover:-translate-y-0.5"
             >
               {checkingGuard ? 'Checking...' : 'Unlock'}
             </Button>
@@ -294,18 +294,18 @@ const AdminLogs = () => {
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#089bab] to-teal-600 flex items-center justify-center text-white shadow-md flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#077580] to-teal-600 flex items-center justify-center text-white shadow-md flex-shrink-0">
               <ClipboardList className="w-5 h-5" />
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-800">Activity Monitor</h1>
-              <p className="text-slate-500 text-xs">Kim ne yaptı, sistem ne çalıştırdı — zaman damgalı kayıt</p>
+              <p className="text-slate-500 text-xs">Who did what and what the system ran — timestamped log</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-sm text-slate-600">
-              <Radio className={`w-4 h-4 ${live ? 'text-emerald-500' : 'text-slate-400'}`} />
-              Canlı izle
+              <Radio className={`w-4 h-4 ${live ? 'text-emerald-500' : 'text-slate-500'}`} />
+              Live
               <Switch checked={live} onCheckedChange={setLive} />
             </label>
             {live && (
@@ -317,10 +317,10 @@ const AdminLogs = () => {
               </Select>
             )}
             <Button variant="outline" size="sm" onClick={() => fetchLogs(authHeader)} className="rounded-xl">
-              <RefreshCw className={`w-4 h-4 mr-1.5 ${loading ? 'animate-spin' : ''}`} /> Yenile
+              <RefreshCw className={`w-4 h-4 mr-1.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
             </Button>
             <Button variant="outline" size="sm" onClick={() => lock()} className="rounded-xl">
-              <LogOut className="w-4 h-4 mr-1.5" /> Kilitle
+              <LogOut className="w-4 h-4 mr-1.5" /> Lock
             </Button>
           </div>
         </div>
@@ -334,7 +334,7 @@ const AdminLogs = () => {
                 size="sm"
                 variant={active ? 'default' : 'outline'}
                 onClick={() => pickGroup(t.key)}
-                className={`rounded-xl ${active ? 'bg-[#089bab] hover:bg-[#089bab] text-white' : ''}`}
+                className={`rounded-xl ${active ? 'bg-[#077580] hover:bg-[#077580] text-white' : ''}`}
               >
                 {t.label}
                 <span className={`ml-2 text-xs rounded-full px-1.5 py-0.5 ${active ? 'bg-white/25' : 'bg-slate-100 text-slate-500'}`}>{counts[t.key] ?? 0}</span>
@@ -346,63 +346,63 @@ const AdminLogs = () => {
         <Card className="mb-4 rounded-2xl border-none shadow-md">
           <CardContent className="p-4 flex flex-wrap gap-3 items-end">
             <div className="flex-1 min-w-[170px]">
-              <label className="block text-xs font-medium text-slate-500 mb-1">Kullanıcı (e-posta)</label>
+              <label className="block text-xs font-medium text-slate-500 mb-1">User (email)</label>
               <Input value={draft.actor} onChange={(e) => setDraft({ ...draft, actor: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSearch()} className="h-10 rounded-xl" placeholder="doctor@hospital.com" />
             </div>
             <div className="w-28">
-              <label className="block text-xs font-medium text-slate-500 mb-1">Hasta ID</label>
+              <label className="block text-xs font-medium text-slate-500 mb-1">Patient ID</label>
               <Input value={draft.patient} onChange={(e) => setDraft({ ...draft, patient: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSearch()} className="h-10 rounded-xl" placeholder="78" />
             </div>
             <div className="flex-1 min-w-[170px]">
-              <label className="block text-xs font-medium text-slate-500 mb-1">Metin ara</label>
-              <Input value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSearch()} className="h-10 rounded-xl" placeholder="açıklama, yol veya kullanıcı" />
+              <label className="block text-xs font-medium text-slate-500 mb-1">Search text</label>
+              <Input value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSearch()} className="h-10 rounded-xl" placeholder="description, path or user" />
             </div>
             <div className="w-36">
-              <label className="block text-xs font-medium text-slate-500 mb-1">Başlangıç</label>
+              <label className="block text-xs font-medium text-slate-500 mb-1">From</label>
               <Input type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} className="h-10 rounded-xl" />
             </div>
             <div className="w-36">
-              <label className="block text-xs font-medium text-slate-500 mb-1">Bitiş</label>
+              <label className="block text-xs font-medium text-slate-500 mb-1">To</label>
               <Input type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} className="h-10 rounded-xl" />
             </div>
             <div className="w-36">
-              <label className="block text-xs font-medium text-slate-500 mb-1">Sonuç</label>
+              <label className="block text-xs font-medium text-slate-500 mb-1">Result</label>
               <Select value={draft.status} onValueChange={(v) => setDraft({ ...draft, status: v })}>
                 <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-white">
-                  <SelectItem value="all">Tümü</SelectItem>
-                  <SelectItem value="ok">Başarılı</SelectItem>
-                  <SelectItem value="error">Başarısız</SelectItem>
+                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="ok">Success</SelectItem>
+                  <SelectItem value="error">Failed</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <Button onClick={handleSearch} variant="outline" className="h-10 rounded-xl">
-              <Search className="w-4 h-4 mr-1.5" /> Ara
+              <Search className="w-4 h-4 mr-1.5" /> Search
             </Button>
-            <Button onClick={handleReset} variant="ghost" className="h-10 rounded-xl text-slate-500">Sıfırla</Button>
+            <Button onClick={handleReset} variant="ghost" className="h-10 rounded-xl text-slate-500">Reset</Button>
           </CardContent>
         </Card>
 
         <Card className="rounded-2xl border-none shadow-md overflow-hidden">
           <CardContent className="p-0">
             {loading && rows.length === 0 ? (
-              <div className="flex items-center justify-center py-16 text-slate-400">
-                <Loader2 className="w-6 h-6 animate-spin mr-2" /> Yükleniyor...
+              <div className="flex items-center justify-center py-16 text-slate-500">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading...
               </div>
             ) : rows.length === 0 ? (
-              <div className="py-16 text-center text-slate-400">Kayıt bulunamadı.</div>
+              <div className="py-16 text-center text-slate-500">No records found.</div>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-8"></TableHead>
-                      <TableHead className="whitespace-nowrap">Zaman</TableHead>
-                      <TableHead>Tür</TableHead>
-                      <TableHead>Kullanıcı</TableHead>
-                      <TableHead>Hasta</TableHead>
-                      <TableHead>Olay</TableHead>
-                      <TableHead className="text-center">Sonuç</TableHead>
+                      <TableHead className="whitespace-nowrap">Time</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>User</TableHead>
+                      <TableHead>Patient</TableHead>
+                      <TableHead>Event</TableHead>
+                      <TableHead className="text-center">Result</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -414,7 +414,7 @@ const AdminLogs = () => {
                       return (
                         <React.Fragment key={row.id}>
                           <TableRow className="cursor-pointer hover:bg-slate-50" onClick={() => setExpanded(open ? null : row.id)}>
-                            <TableCell className="text-slate-400"><ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} /></TableCell>
+                            <TableCell className="text-slate-500"><ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} /></TableCell>
                             <TableCell className="whitespace-nowrap text-xs text-slate-500">{formatTimestamp(row.created_at)}</TableCell>
                             <TableCell><Badge className={`${cat.color} text-xs`}>{cat.label}</Badge></TableCell>
                             <TableCell className="text-sm text-slate-700 whitespace-nowrap">
@@ -431,17 +431,17 @@ const AdminLogs = () => {
                               <TableCell colSpan={6} className="py-3">
                                 <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1.5 text-xs">
                                   {([
-                                    ['Olay kodu', row.event_type],
-                                    ['İstek', row.method && row.path ? `${row.method} ${row.path}` : null],
-                                    ['HTTP durumu', row.status_code],
-                                    ['Süre', row.duration_ms != null ? `${row.duration_ms} ms` : null],
+                                    ['Event code', row.event_type],
+                                    ['Request', row.method && row.path ? `${row.method} ${row.path}` : null],
+                                    ['HTTP status', row.status_code],
+                                    ['Duration', row.duration_ms != null ? `${row.duration_ms} ms` : null],
                                     ['IP', row.ip],
-                                    ['Kullanıcı kimliği', row.actor_id],
-                                    ['Hasta (belge kimliği)', row.patient_document_id],
-                                    ['Önem', row.severity],
-                                    ['Kayıt no', row.id],
+                                    ['User ID', row.actor_id],
+                                    ['Patient (document ID)', row.patient_document_id],
+                                    ['Severity', row.severity],
+                                    ['Log ID', row.id],
                                   ] as [string, string | number | null][]).filter(([, v]) => v !== null && v !== '').map(([k, v]) => (
-                                    <div key={k} className="flex gap-2"><dt className="text-slate-400 w-36 shrink-0">{k}</dt><dd className="text-slate-700 font-mono break-all">{String(v)}</dd></div>
+                                    <div key={k} className="flex gap-2"><dt className="text-slate-500 w-36 shrink-0">{k}</dt><dd className="text-slate-700 font-mono break-all">{String(v)}</dd></div>
                                   ))}
                                 </dl>
                                 {details && (
@@ -462,7 +462,7 @@ const AdminLogs = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-3 mt-4 text-sm text-slate-500">
           <span>
-            {total} kayıt{updatedAt ? ` · son güncelleme ${updatedAt.toLocaleTimeString('tr-TR')}` : ''}{live ? ` · her ${liveSeconds} sn yenileniyor` : ''}
+            {total} records{updatedAt ? ` · last updated ${updatedAt.toLocaleTimeString('tr-TR')}` : ''}{live ? ` · refreshing every ${liveSeconds} s` : ''}
           </span>
           {totalPages > 1 && (
             <div className="flex items-center gap-3">

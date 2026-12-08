@@ -154,7 +154,7 @@ const Calendar = () => {
             <Button
               variant={eventTypeFilter === 'all' ? 'default' : 'outline'}
               onClick={() => setEventTypeFilter('all')}
-              className={`rounded-xl text-xs ${eventTypeFilter === 'all' ? 'bg-[#089bab] text-white' : ''}`}
+              className={`rounded-xl text-xs ${eventTypeFilter === 'all' ? 'bg-[#077580] text-white' : ''}`}
             >
               All Events
             </Button>
@@ -196,7 +196,7 @@ const Calendar = () => {
               <CardContent className="p-4 sm:p-6 bg-white/95">
                 {loading ? (
                   <div className="flex justify-center items-center py-24">
-                    <Loader2 className="w-8 h-8 animate-spin text-[#089bab]" />
+                    <Loader2 className="w-8 h-8 animate-spin text-[#077580]" />
                   </div>
                 ) : (
                   <>
@@ -223,11 +223,11 @@ const Calendar = () => {
                           <div
                             key={cell.dateStr}
                             className={`h-20 sm:h-24 p-1 sm:p-2 rounded-xl border transition-all flex flex-col justify-between ${
-                              isToday ? 'bg-cyan-50/80 border-[#089bab]' : 'bg-white border-slate-100 hover:border-slate-300'
+                              isToday ? 'bg-cyan-50/80 border-[#077580]' : 'bg-white border-slate-100 hover:border-slate-300'
                             }`}
                           >
                             <div className="flex justify-between items-center">
-                              <span className={`text-xs font-bold ${isToday ? 'text-[#089bab]' : 'text-slate-700'}`}>
+                              <span className={`text-xs font-bold ${isToday ? 'text-[#077580]' : 'text-slate-700'}`}>
                                 {cell.dayNumber}
                               </span>
                               {dayEvents.length > 0 && (
@@ -255,7 +255,7 @@ const Calendar = () => {
                                 </div>
                               ))}
                               {dayEvents.length > 2 && (
-                                <span className="text-[8px] text-slate-400 block text-center">
+                                <span className="text-[8px] text-slate-500 block text-center">
                                   +{dayEvents.length - 2} more
                                 </span>
                               )}
@@ -275,7 +275,7 @@ const Calendar = () => {
             <Card className="glass-card shadow-lg border-none rounded-3xl overflow-hidden">
               <CardHeader className="bg-white border-b border-slate-100 p-4">
                 <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-[#089bab]" />
+                  <Clock className="w-5 h-5 text-[#077580]" />
                   Upcoming Events
                 </CardTitle>
               </CardHeader>
@@ -291,7 +291,7 @@ const Calendar = () => {
                     >
                       <div className="flex justify-between items-center">
                         <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-cyan-600" />
+                          <User className="w-3.5 h-3.5 text-cyan-700" />
                           {ev.patientName}
                         </span>
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
@@ -301,7 +301,7 @@ const Calendar = () => {
 
                       <p className="text-xs text-slate-600 font-medium flex items-center gap-1">
                         {ev.type === 'deadline' ? (
-                          <AlertCircle className="w-3.5 h-3.5 text-red-500" />
+                          <AlertCircle className="w-3.5 h-3.5 text-red-600" />
                         ) : (
                           <FileText className="w-3.5 h-3.5 text-blue-500" />
                         )}

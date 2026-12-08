@@ -1,7 +1,7 @@
 // src/pages/PatientDetails.tsx
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useUser } from "@/contexts/UserContext";
 
@@ -97,7 +97,7 @@ function HemSelect({ value, disabled, onChange, 'aria-label': ariaLabel }: { val
   return (
     <Select disabled={disabled} value={v || undefined} onValueChange={onChange}>
       <SelectTrigger className="w-full h-10 border-slate-200" aria-label={ariaLabel}>
-        <SelectValue placeholder="Select Status" />
+        <SelectValue placeholder={disabled ? "Not recorded" : "Select Status"} />
       </SelectTrigger>
       <SelectContent>
         {HEM_OPTIONS.map((o) => (
@@ -113,7 +113,7 @@ function YesNoSelect({ value, disabled, onChange, 'aria-label': ariaLabel }: { v
   return (
     <Select disabled={disabled} value={safeText(value) || undefined} onValueChange={onChange}>
       <SelectTrigger className="w-full h-10 border-slate-200" aria-label={ariaLabel}>
-        <SelectValue placeholder="Select" />
+        <SelectValue placeholder={disabled ? "Not recorded" : "Select"} />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="Yes">Yes</SelectItem>
@@ -376,7 +376,22 @@ export default function PatientDetails() {
   const [showValidationDialog, setShowValidationDialog] = useState(false);
   const [validationMissingFields, setValidationMissingFields] = useState<string[]>([]);
 
+  // One save at a time: a double click used to send every change (and its measurement row) twice.
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
   const save = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await saveOnce();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const saveOnce = async () => {
     try {
       if (!id) throw new Error("Patient id missing.");
       if (!draft) throw new Error("Draft missing.");
@@ -422,13 +437,13 @@ export default function PatientDetails() {
           setValidationMissingFields(validation.missingFields);
           setShowValidationDialog(true);
         } else {
-          toast.error(validation.errorMessage || "Eksik veya geçersiz alanlar bulunmaktadır.");
+          toast.error(validation.errorMessage || "Some fields are missing or invalid.");
         }
         return;
       }
 
       if (!selectedCardiologistDocId || selectedCardiologistDocId === "__none") {
-        setValidationMissingFields(["Birincil Kardiyolog (Primary Cardiologist)"]);
+        setValidationMissingFields(["Primary Cardiologist"]);
         setShowValidationDialog(true);
         return;
       }
@@ -474,7 +489,7 @@ export default function PatientDetails() {
 
       // 2) Measurement auto-log (Changes detected -> Save to Measurement table)
       try {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = toLocalIsoDate(new Date());
 
         const checkAndCreate = async (
           prevValStr: any,
@@ -499,6 +514,9 @@ export default function PatientDetails() {
               value: next,
               unit,
               doctorId: currentUser?.documentId || undefined,
+              previousValue: prev,
+              // No history row yet means the value has stood since registration.
+              previousDate: String((patient as any)?.createdAt || "").slice(0, 10) || undefined,
             });
           }
         };
@@ -519,7 +537,7 @@ export default function PatientDetails() {
 
       } catch (e: any) {
         console.warn("Measurement create skipped:", e);
-        toast.error(e?.message || "Measurement kaydı oluşturulamadı (permission/publish kontrol).");
+        toast.error(e?.message || "Could not save the measurement record.");
       }
 
       // 3) Update primary cardiologist if changed
@@ -532,7 +550,7 @@ export default function PatientDetails() {
           });
         } catch (e: any) {
           console.warn("Primary cardiologist update failed:", e);
-          toast.error(e?.message || "Primary Cardiologist güncellenemedi.");
+          toast.error(e?.message || "Could not update the primary cardiologist.");
         }
       }
 
@@ -596,7 +614,7 @@ export default function PatientDetails() {
       setSelectedCardiologistDocId((merged as any).primary_cardiologist?.documentId || "");
       setIsEditing(false);
 
-      toast.success("Hasta kaydı başarıyla güncellendi.");
+      toast.success("Patient record updated.");
     } catch (e: any) {
       console.error("[PatientDetails Save Error]:", e);
       const formatted = formatPatientSaveError(e, "PatientDetailsSave");
@@ -693,7 +711,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
     try {
       const text = generateDiagnosisSummary(draft ?? patient);
       await navigator.clipboard.writeText(text);
-      toast.success("Rapor kopyalandı!");
+      toast.success("Report copied.");
     } catch {
       toast.error("Copy failed");
     }
@@ -721,7 +739,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
       !evaluateReportEligibility(cfNow, reportNo).eligible ||
       evaluateReportDocumentData(cfNow, targetPatient.treatmentDetails, reportNo).length > 0;
     if (blockedNow) {
-      toast.error("Rapor çıkarılamaz: kriterler sağlanmıyor.");
+      toast.error("Report cannot be issued: criteria not met.");
       return;
     }
     setShowReportDialog(false);
@@ -745,7 +763,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         reportNo,
       });
 
-      toast.success("PDF Raporu başarıyla oluşturuldu!");
+      toast.success("PDF report created.");
 
       const today = new Date();
       const nextDate = addMonths(today, REPORT_RENEWAL_PERIOD_MONTHS);
@@ -772,7 +790,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
           .then((entry) => setReportHistory((prev) => sortReportHistory([entry, ...prev.filter((e) => e.id !== entry.id)])))
           .catch((err) => {
             console.error("[PatientDetails] report PDF created but the history entry could not be saved:", err);
-            toast.error("PDF oluşturuldu ancak rapor geçmişine kaydedilemedi. Rapor numarasını ve tarihini not edin.");
+            toast.error("PDF created, but it could not be saved to the report history. Note the report number and date.");
           });
       }
 
@@ -788,7 +806,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
       updatePatientByAnyId(String(targetPatient.id), payload)
         .then((updated) => {
           if (!updated) return;
-          toast.success("Rapor başarıyla kaydedildi! Hasta Rapor Takibine (Follow Up) aktarıldı.");
+          toast.success("Report saved. Patient moved to Report Tracker (Follow Up).");
           // Keep the saved copy in step with the draft. Edit and Cancel reset the draft from `patient`, and Save sends the
           // whole draft, so a stale copy would put the old status and dates back on the next Save (the patient would
           // drop out of the Report Tracker again).
@@ -798,12 +816,12 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         })
         .catch((err) => {
           console.error("[PatientDetails] report PDF created but the patient update failed:", err);
-          toast.error("PDF oluşturuldu ancak rapor tarihi hasta kaydına yazılamadı. Sayfayı yenileyip hasta durumunu kontrol edin.");
+          toast.error("PDF created, but the report date could not be saved to the patient record. Refresh the page and check the patient status.");
         });
 
     } catch (e) {
       console.error(e);
-      toast.error("PDF oluşturulurken bir hata oluştu.");
+      toast.error("An error occurred while creating the PDF.");
     }
   };
 
@@ -913,7 +931,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
           {/* Phone: a 2-column grid of full-width buttons under the title; wider screens: one row beside it. */}
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5 sm:items-center">
             <Link to={`/patients/${patient.documentId || patient.id}/assign`} className={`w-full sm:w-auto ${uiDisabledClass(otherButtonsDisabled)}`}>
-              <Button className="w-full sm:w-auto bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all">
+              <Button className="w-full sm:w-auto bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all">
                 <UserPlus className="w-4 h-4 mr-2" />
                 Assign Patient
               </Button>
@@ -933,7 +951,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
             {!isEditing ? (
               <Button
-                className="w-full sm:w-auto bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all"
+                className="w-full sm:w-auto bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all"
                 onClick={startEdit}
               >
                 <Pencil className="w-4 h-4 mr-2" />
@@ -942,11 +960,12 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             ) : (
               <>
                 <Button
-                  className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all"
+                  className="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all"
                   onClick={save}
+                  disabled={saving}
                 >
                   <Save className="w-4 h-4 mr-2" />
-                  Save
+                  {saving ? "Saving..." : "Save"}
                 </Button>
                 <Button variant="outline" className="w-full sm:w-auto rounded-xl px-3 sm:px-5 h-10 border-slate-300 hover:bg-slate-800 hover:text-white hover:border-slate-800" onClick={cancelEdit}>
                   Cancel
@@ -971,7 +990,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-3">
                 <div>
-                  <div className="text-xs text-slate-500 mb-1">First Name <span className="text-red-500">*</span></div>
+                  <div className="text-xs text-slate-500 mb-1">First Name <span className="text-red-600">*</span></div>
                   <Input aria-label="First Name"
                     value={safeText(draft.firstName)}
                     disabled={!isEditing}
@@ -979,7 +998,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   />
                 </div>
                 <div>
-                  <div className="text-xs text-slate-500 mb-1">Last Name <span className="text-red-500">*</span></div>
+                  <div className="text-xs text-slate-500 mb-1">Last Name <span className="text-red-600">*</span></div>
                   <Input aria-label="Last Name"
                     value={safeText(draft.lastName)}
                     disabled={!isEditing}
@@ -989,7 +1008,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
 
               <div>
-                <div className="text-xs text-slate-500 mb-1">Gender <span className="text-red-500">*</span></div>
+                <div className="text-xs text-slate-500 mb-1">Gender <span className="text-red-600">*</span></div>
                 <Select
                   value={safeText((draft as any).gender) || "unspecified"}
                   onValueChange={(v) => setDraft({ ...draft, gender: v === "unspecified" ? null : v } as any)}
@@ -1017,7 +1036,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   />
                 </div>
                 <div>
-                  <div className="text-xs text-slate-500 mb-1">Contact Number <span className="text-red-500">*</span></div>
+                  <div className="text-xs text-slate-500 mb-1">Contact Number <span className="text-red-600">*</span></div>
                   <Input aria-label="Contact Number"
                     value={safeText((draft as any).contactNumber)}
                     disabled={!isEditing}
@@ -1028,7 +1047,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-3">
                 <div>
-                  <div className="text-xs text-slate-500 mb-1">Last Visit <span className="text-red-500">*</span></div>
+                  <div className="text-xs text-slate-500 mb-1">Last Visit <span className="text-red-600">*</span></div>
                   <DateInputDdMmYyyy aria-label="Last Visit"
                     value={safeText((draft as any).lastVisit)}
                     disabled={!isEditing}
@@ -1036,7 +1055,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   />
                 </div>
                 <div>
-                  <div className="text-xs text-slate-500 mb-1">Next Appointment <span className="text-red-500">*</span></div>
+                  <div className="text-xs text-slate-500 mb-1">Next Appointment <span className="text-red-600">*</span></div>
                   <DateInputDdMmYyyy aria-label="Next Appointment"
                     value={safeText((draft as any).nextAppointment)}
                     disabled={!isEditing}
@@ -1046,7 +1065,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </div>
 
               <div>
-                <div className="text-xs text-slate-500 mb-1">Email <span className="text-red-500">*</span></div>
+                <div className="text-xs text-slate-500 mb-1">Email <span className="text-red-600">*</span></div>
                 <Input aria-label="Email"
                   value={safeText((draft as any).email)}
                   disabled={!isEditing}
@@ -1173,7 +1192,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                           Current Treatment Month:
                           <FieldTooltip text="Calculated automatically from Treatment Start Date. Not editable." />
                         </span>
-                        <span className="text-sm font-bold text-[#089bab]">
+                        <span className="text-sm font-bold text-[#077580]">
                           Month {calculateCurrentTreatmentMonth((draft as any).treatmentStartDate)}
                         </span>
                       </div>
@@ -1187,9 +1206,9 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                       Month 15 (no dismissal/acknowledgement needed or stored). */}
                   {calculateCurrentTreatmentMonth((draft as any).treatmentStartDate) === TAFAMIDIS_CONTINUATION_REVIEW_MONTH && (
                     <div className="flex items-start gap-3 px-4 py-3 bg-red-50 border border-red-200 rounded-xl">
-                      <AlertTriangle className="w-5 h-5 flex-shrink-0 text-red-500 mt-0.5" />
+                      <AlertTriangle className="w-5 h-5 flex-shrink-0 text-red-600 mt-0.5" />
                       <div>
-                        <div className="text-[11px] font-semibold text-red-500 uppercase tracking-wide mb-0.5">
+                        <div className="text-[11px] font-semibold text-red-600 uppercase tracking-wide mb-0.5">
                           {TAFAMIDIS_CONTINUATION_WARNING.label}
                         </div>
                         <div className="text-sm font-bold text-red-700 mb-1">
@@ -1269,7 +1288,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               <div>
                 <div className="text-xs text-slate-500 mb-1 flex items-center gap-1.5">
                   Treatment Details
-                  <span className="text-xs font-normal text-slate-400">(required before the report can be generated)</span>
+                  <span className="text-xs font-normal text-slate-500">(required before the report can be generated)</span>
                   <FieldTooltip text="Free-text notes about the patient's treatment, included in the generated PDF report." />
                 </div>
                 <Textarea aria-label="Treatment Details"
@@ -1343,7 +1362,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 <div className="mt-4 pt-4 border-t border-slate-100">
                   <div className="text-xs text-slate-500 mb-1">Institution / Hospital</div>
                   <div className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-cyan-600" />
+                    <Building2 className="w-4 h-4 text-cyan-700" />
                     <span className="text-sm font-medium text-slate-700">{institutionName}</span>
                   </div>
                 </div>
@@ -1355,7 +1374,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
                 <div className="mb-2">
                   <div className="text-xs text-slate-500 mb-1">
-                    Primary Cardiologist <span className="text-red-500">*</span>
+                    Primary Cardiologist <span className="text-red-600">*</span>
                   </div>
                   {isEditing ? (
                     <Select
@@ -1376,7 +1395,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   ) : (
                     <div className="text-sm font-medium text-slate-700">
                       {(patient as any).primary_cardiologist?.fullName || (
-                        <span className="text-red-500 italic">Not Assigned</span>
+                        <span className="text-red-600 italic">Not Assigned</span>
                       )}
                     </div>
                   )}
@@ -1388,7 +1407,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                     <div className="flex flex-col gap-1">
                       {(patient as any).assigned_specialists.map((s: any) => (
                         <div key={s.id} className="text-sm text-slate-600 bg-slate-50 px-2 py-1 rounded">
-                          {s.fullName} <span className="text-xs text-slate-400">({s.specialty})</span>
+                          {s.fullName} <span className="text-xs text-slate-500">({s.specialty})</span>
                         </div>
                       ))}
                     </div>
@@ -1424,7 +1443,6 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                       This table shows the historical clinical measurement records for the patient.
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="text-slate-600 text-sm">Strapi Measurement tablosundan ölçüm geçmişi gösterilir.</div>
 
                   <div className="flex flex-col gap-4 mt-4">
                     {/* Filters */}
@@ -1473,7 +1491,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                           {filteredClinicalRows.length === 0 ? (
                             <TableRow>
                               <TableCell colSpan={3} className="text-slate-600">
-                                Kayıtlı ölçüm bulunamadı.
+                                No measurement records found.
                               </TableCell>
                             </TableRow>
                           ) : (
@@ -1628,7 +1646,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         {/* ── Patient Assignments Section ── */}
         <Card className="rounded-2xl mt-6 border-slate-200 shadow-sm">
           <CardHeader>
-            <CardTitle className="text-[#089bab] flex items-center gap-2">
+            <CardTitle className="text-[#077580] flex items-center gap-2">
               <ClipboardList className="w-5 h-5" />
               Patient Assignments
             </CardTitle>
@@ -1737,9 +1755,9 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         </Card>
 
         {/* ── Cardiology: Echocardiography Findings ── */}
-        <Card className="rounded-2xl mt-6 border-[#089bab]/20 shadow-sm">
+        <Card className="rounded-2xl mt-6 border-[#077580]/20 shadow-sm">
           <CardHeader>
-            <CardTitle className="text-[#089bab] flex items-center gap-2">
+            <CardTitle className="text-[#077580] flex items-center gap-2">
               <ClipboardList className="w-5 h-5" />
               Cardiology: Echocardiography Findings
             </CardTitle>
@@ -1752,7 +1770,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   value={safeText(cf.echoEfValue)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, echoEfValue: e.target.value } } as any)}
-                  placeholder="e.g. 50"
+                  placeholder={isEditing ? "e.g. 50" : "Not recorded"}
                 />
               </div>
               <div>
@@ -1761,7 +1779,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   value={safeText(cf.echoIvsValue)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, echoIvsValue: e.target.value } } as any)}
-                  placeholder="e.g. 13"
+                  placeholder={isEditing ? "e.g. 13" : "Not recorded"}
                 />
               </div>
               <div>
@@ -1770,7 +1788,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   value={safeText(cf.echoPwValue)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, echoPwValue: e.target.value } } as any)}
-                  placeholder="e.g. 12"
+                  placeholder={isEditing ? "e.g. 12" : "Not recorded"}
                 />
               </div>
               <div>
@@ -1779,7 +1797,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   value={safeText(cf.echoSddValue)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, echoSddValue: e.target.value } } as any)}
-                  placeholder="e.g. Grade 2"
+                  placeholder={isEditing ? "e.g. Grade 2" : "Not recorded"}
                 />
               </div>
               <div>
@@ -1788,7 +1806,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   value={safeText(cf.echoLaValue)}
                   disabled={!isEditing}
                   onChange={(e) => setDraft({ ...draft, clinicalFindings: { ...cf, echoLaValue: e.target.value } } as any)}
-                  placeholder="e.g. 40"
+                  placeholder={isEditing ? "e.g. 40" : "Not recorded"}
                 />
               </div>
             </div>
@@ -1813,7 +1831,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   onValueChange={(val) => setDraft({ ...draft, clinicalFindings: { ...cf, nmBoneScintigraphyGrade: val } } as any)}
                 >
                   <SelectTrigger aria-label="Bone Scintigraphy Uptake (GRADE)" className="w-full h-10 border-slate-200">
-                    <SelectValue placeholder="Select Grade" />
+                    <SelectValue placeholder={isEditing ? "Select Grade" : "Not recorded"} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Grade 0">Grade 0</SelectItem>
@@ -1845,7 +1863,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   onValueChange={(val) => setCF({ geneticsAnomaly: val, ...(val !== "ATTRv" ? { attrvBasis: "" } : {}) })}
                 >
                   <SelectTrigger aria-label="Genetic Anomaly" className="w-full h-10 border-slate-200">
-                    <SelectValue placeholder="Select Result" />
+                    <SelectValue placeholder={isEditing ? "Select Result" : "Not recorded"} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ATTRv">ATTRv</SelectItem>
@@ -1864,7 +1882,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                     onValueChange={(val) => setCF({ attrvBasis: val })}
                   >
                     <SelectTrigger aria-label="ATTRv basis (SUT 4.2.70) — required for the first report" className="w-full h-10 border-slate-200">
-                      <SelectValue placeholder="Select basis" />
+                      <SelectValue placeholder={isEditing ? "Select basis" : "Not recorded"} />
                     </SelectTrigger>
                     <SelectContent>
                       {ATTRV_BASIS_OPTIONS.map((o) => (
@@ -1925,7 +1943,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 <Input aria-label="FLC kappa/lambda ratio (optional)"
                   value={safeText(cf.flcRatio)}
                   disabled={!isEditing}
-                  placeholder="e.g. 0.89"
+                  placeholder={isEditing ? "e.g. 0.89" : "Not recorded"}
                   onChange={(e) => {
                     const raw = e.target.value;
                     const ratio = parseCriteriaNum(raw);
@@ -1969,7 +1987,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         {/* ── Report Criteria (SGK SUT 4.2.70) ── */}
         <Card className="rounded-2xl mt-6 border-amber-500/20 shadow-sm">
           <CardHeader>
-            <CardTitle className="text-amber-600 flex items-center gap-2">
+            <CardTitle className="text-amber-700 flex items-center gap-2">
               <ClipboardList className="w-5 h-5" />
               Report Criteria (SUT 4.2.70)
             </CardTitle>
@@ -1986,7 +2004,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 <Input aria-label="6-Minute Walk Distance (m) — must be > 100"
                   value={safeText(cf.walk6mDistance)}
                   disabled={!isEditing}
-                  placeholder="e.g. 180"
+                  placeholder={isEditing ? "e.g. 180" : "Not recorded"}
                   onChange={(e) => setCF({ walk6mDistance: e.target.value })}
                 />
               </div>
@@ -1998,7 +2016,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   onValueChange={(val) => setCF({ nyhaClass: val })}
                 >
                   <SelectTrigger aria-label="NYHA Functional Class — must be I–III" className="w-full h-10 border-slate-200">
-                    <SelectValue placeholder="Select Class" />
+                    <SelectValue placeholder={isEditing ? "Select Class" : "Not recorded"} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="I">I</SelectItem>
@@ -2037,7 +2055,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 <Input aria-label="Modified BMI (mg/dl) = BMI × serum albumin, calculated by the physician — must be > 600 (first report)"
                   value={safeText(cf.modifiedBmi)}
                   disabled={!isEditing}
-                  placeholder="e.g. 1250"
+                  placeholder={isEditing ? "e.g. 1250" : "Not recorded"}
                   onChange={(e) => setCF({ modifiedBmi: e.target.value })}
                 />
               </div>
@@ -2096,14 +2114,14 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
           <DialogContent className="max-w-md bg-white rounded-3xl p-6 shadow-xl border-0">
             <DialogHeader>
               <DialogTitle className="text-red-600 font-bold text-lg flex items-center gap-2">
-                ⚠️ Hasta Kaydı Güncellenemedi
+                ⚠️ Patient Record Not Updated
               </DialogTitle>
               <DialogDescription className="text-slate-600 mt-2 text-sm leading-relaxed">
-                Kaydetme işleminin tamamlanabilmesi için aşağıdaki bilgilerin tamamlanması gerekmektedir.
+                Complete the following information to save the record.
               </DialogDescription>
             </DialogHeader>
             <div className="mt-4 space-y-3">
-              <span className="font-semibold text-slate-800 text-xs uppercase tracking-wider">Eksik / Geçersiz Bilgiler:</span>
+              <span className="font-semibold text-slate-800 text-xs uppercase tracking-wider">Missing / Invalid Information:</span>
               <ul className="space-y-2 bg-red-50/80 text-red-900 p-4 rounded-xl border border-red-200 text-xs font-medium">
                 {validationMissingFields.map((field, i) => {
                   const role = getResponsibleRoleForField(field);
@@ -2116,7 +2134,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                         </Badge>
                       </div>
                       <span className="text-[11px] text-red-700 italic ml-3">
-                        Bu bilgi {role} tarafından tamamlanmalıdır.
+                        To be completed by: {role}.
                       </span>
                     </li>
                   );
@@ -2124,7 +2142,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </ul>
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
                 <span className="text-xs text-amber-900 font-medium block">
-                  💡 <strong>Ne Yapmalısınız?</strong> Lütfen yukarıda belirtilen alanları tamamlayıp tekrar kaydedin.
+                  💡 <strong>What to do:</strong> Complete the fields above and save again.
                 </span>
               </div>
             </div>
@@ -2134,7 +2152,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                 className="text-white rounded-xl px-5 hover:opacity-90 font-semibold"
                 onClick={() => setShowValidationDialog(false)}
               >
-                Anladım, Düzenle
+                OK, edit
               </Button>
             </div>
           </DialogContent>
@@ -2144,16 +2162,16 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         <Dialog open={showReportDialog} onOpenChange={setShowReportDialog}>
           <DialogContent className="max-w-lg">
             <DialogHeader>
-              <DialogTitle>Rapor oluştur</DialogTitle>
+              <DialogTitle>Create report</DialogTitle>
               <DialogDescription className="text-slate-600 mt-2 text-sm leading-relaxed">
-                Raporun kaçıncı rapor olduğunu seçin. SUT 4.2.70 kriterleri buna göre denetlenir; kriterlerden biri sağlanmıyorsa rapor oluşturulamaz.
+                Select the report number. SUT 4.2.70 criteria are checked for that number; if any criterion is not met, the report cannot be created.
               </DialogDescription>
             </DialogHeader>
 
             <div className="mt-2">
-              <div className="text-xs text-slate-500 mb-1">Rapor no</div>
+              <div className="text-xs text-slate-500 mb-1">Report no.</div>
               <Select value={String(reportNo)} onValueChange={(v) => setReportNo(Number(v))}>
-                <SelectTrigger aria-label="Rapor no" className="w-full h-10 border-slate-200">
+                <SelectTrigger aria-label="Report no." className="w-full h-10 border-slate-200">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -2164,53 +2182,53 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </Select>
               <div className="text-[11px] text-slate-500 mt-1">
                 {lastRecordedNo
-                  ? `Öneri: ${reportLabel(suggestedReportNo)} (kayıtlı son rapor: ${reportLabel(lastRecordedNo)}${lastRecordedEntry ? `, ${isoToDdMmYyyy(lastRecordedEntry.reportDate)}` : ""}). Gerekirse değiştirin.`
-                  : `Öneri: ${reportLabel(suggestedReportNo)} (${firstReportDate && draft.lastReportDate ? `son rapor ${isoToDdMmYyyy(String(draft.lastReportDate).split("T")[0])} tarihli, ` : ""}ilk rapor tarihine, yani Treatment Start Date'e göre, 3 ayda bir). Gerekirse değiştirin.`}
+                  ? `Suggested: ${reportLabel(suggestedReportNo)} (last recorded report: ${reportLabel(lastRecordedNo)}${lastRecordedEntry ? `, ${isoToDdMmYyyy(lastRecordedEntry.reportDate)}` : ""}). Change if needed.`
+                  : `Suggested: ${reportLabel(suggestedReportNo)} (${firstReportDate && draft.lastReportDate ? `last report dated ${isoToDdMmYyyy(String(draft.lastReportDate).split("T")[0])}; ` : ""}every 3 months from the first report date, i.e. Treatment Start Date). Change if needed.`}
                 {reportNo === HOSPITALIZATION_CHECK_REPORT_NO &&
-                  ` Bu raporda son 6 aydaki yatış ve IV diüretikli acil başvuru bilgisi de aranır (takvimin 9.–15. ayı${hospWindow ? `: ${fmtDay(hospWindow.from)} – ${fmtDay(hospWindow.to)}` : ""}).`}
+                  ` This report also checks HF hospitalisation and ER visits with IV diuretics in the last 6 months (months 9–15 of the schedule${hospWindow ? `: ${fmtDay(hospWindow.from)} – ${fmtDay(hospWindow.to)}` : ""}).`}
               </div>
               {alreadyRecorded && (
                 <div className="text-[11px] text-amber-700 mt-1">
-                  {reportLabel(reportNo)} bu hasta için {isoToDdMmYyyy(alreadyRecorded.reportDate)} tarihinde zaten kayıtlı. Tekrar basım ise devam edebilirsiniz; geçmişe ikinci bir satır eklenir.
+                  {reportLabel(reportNo)} is already recorded for this patient on {isoToDdMmYyyy(alreadyRecorded.reportDate)}. If this is a reprint, you can continue; a second row is added to the history.
                 </div>
               )}
               {!firstReportDate && (
                 <div className="text-[11px] text-amber-700 mt-1">
                   {reportNo === 1
-                    ? "Treatment Start Date boş: rapor oluşturulunca bugünün tarihi ilk rapor tarihi (Treatment Start Date) olarak kaydedilir."
-                    : "Treatment Start Date (ilk rapor tarihi) boş. Rapor no önerisi ve 5. raporun tarih aralığı bu tarihe göre hesaplanır; rapor sonrası hasta kartından girin."}
+                    ? "Treatment Start Date is empty: when the report is created, today's date is saved as the first report date (Treatment Start Date)."
+                    : "Treatment Start Date (first report date) is empty. The suggested report number and the date range of report 5 are based on this date; enter it on the patient card after the report."}
                 </div>
               )}
             </div>
 
             {canGenerateReport ? (
               <div className="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-                Tüm kriterler sağlanıyor. Rapor oluşturulabilir.
+                All criteria are met. The report can be created.
               </div>
             ) : (
               <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200">
-                <div className="text-red-700 font-semibold text-sm mb-1">Rapor çıkarılamaz</div>
+                <div className="text-red-700 font-semibold text-sm mb-1">Report cannot be issued</div>
                 <ul className="list-disc ml-5 space-y-1 text-sm text-red-800">
                   {reportBlockers.map((it) => (
                     <li key={it.code}>{it.message}</li>
                   ))}
                 </ul>
                 <div className="text-[11px] text-red-700 mt-2">
-                  Değerleri düzeltmek için bu pencereyi kapatıp Edit ile ilgili alanları güncelleyin.
+                  To correct values, close this window and update the fields with Edit.
                 </div>
               </div>
             )}
 
             <div className="flex justify-end gap-2 mt-5">
               <Button variant="outline" onClick={() => setShowReportDialog(false)}>
-                Vazgeç
+                Cancel
               </Button>
               <Button
                 disabled={!canGenerateReport}
                 className="bg-[hsl(184,94%,34%)] hover:bg-[hsl(184,94%,28%)] text-white rounded-xl"
                 onClick={confirmGeneratePDF}
               >
-                Raporu oluştur
+                Create report
               </Button>
             </div>
           </DialogContent>
@@ -2224,7 +2242,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             </DialogHeader>
 
             {ntProBnpChartData.length === 0 && (
-              <div className="text-sm text-slate-600 mb-3">Kayıtlı NT-proBNP ölçümü yok.</div>
+              <div className="text-sm text-slate-600 mb-3">No NT-proBNP measurements recorded.</div>
             )}
 
             <div className="h-80">
@@ -2250,7 +2268,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               <DialogTitle>GFR Trend</DialogTitle>
             </DialogHeader>
 
-            {gfrChartData.length === 0 && <div className="text-sm text-slate-600 mb-3">Kayıtlı GFR ölçümü yok.</div>}
+            {gfrChartData.length === 0 && <div className="text-sm text-slate-600 mb-3">No GFR measurements recorded.</div>}
 
             <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">

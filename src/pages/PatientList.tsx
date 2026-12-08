@@ -11,6 +11,7 @@ import Layout from "@/components/Layout";
 import { generateExcelTableFile } from "@/utils/excelExport";
 import { strapiGet, strapiPost } from "@/lib/strapiClient";
 import { toast } from "sonner";
+import { daysUntilReportDeadline, reportDeadlineText, REPORT_DUE_SOON_DAYS } from '@/lib/patientSchema';
 
 // View-mode is remembered for the current browser session only (same
 // sessionStorage pattern already used by Report Tracker's view switch and by
@@ -105,20 +106,16 @@ const PatientList = () => {
   const getReportDeadlineInfo = (patient: StrapiPatient) => {
     const status = safeText(patient.statu) || "New";
     if (status !== 'Follow Up' || !patient.reportDeadline) return null;
-    const deadline = new Date(patient.reportDeadline);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const diffMs = deadline.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-    if (diffDays > 20) return null;
+    const diffDays = daysUntilReportDeadline(patient.reportDeadline);
+    if (diffDays === null || diffDays > REPORT_DUE_SOON_DAYS) return null;
     const isOverdue = diffDays < 0;
+    const deadlineText = String(patient.reportDeadline).slice(0, 10).split('-').reverse().join('.');
+    const short = reportDeadlineText(diffDays).label;
     return {
-      deadline,
       diffDays,
       isOverdue,
-      text: isOverdue
-        ? `Report overdue by ${Math.abs(diffDays)} day(s)!`
-        : `Report deadline in ${diffDays} day(s) (${deadline.toLocaleDateString('tr-TR')})`,
+      short,
+      text: `Report ${short.charAt(0).toLowerCase()}${short.slice(1)} (${deadlineText})`,
     };
   };
 
@@ -126,7 +123,7 @@ const PatientList = () => {
     const styles: Record<string, string> = {
       "New": "bg-green-500 text-white",
       "Diagnostic Process": "bg-orange-500 text-white",
-      "Follow Up": "bg-blue-500 text-white",
+      "Follow Up": "bg-blue-600 text-white",
       "Amyloidosis was ruled out": "bg-red-500 text-white",
       "Archived": "bg-slate-500 text-white",
     };
@@ -323,7 +320,7 @@ const PatientList = () => {
   const renderPatientCard = (patient: StrapiPatient, sectionType: 'primary' | 'consulting') => {
     const status = safeText(patient.statu) || "New";
 
-    let assignedDisplay = "Atanmamış (HATA)";
+    let assignedDisplay = "No cardiologist assigned";
     if (patient.primary_cardiologist) {
       assignedDisplay = patient.primary_cardiologist.fullName;
     }
@@ -355,7 +352,7 @@ const PatientList = () => {
             if (!info) return null;
             const bgColor = info.isOverdue ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200';
             const textColor = info.isOverdue ? 'text-red-700' : 'text-amber-700';
-            const iconColor = info.isOverdue ? 'text-red-500' : 'text-amber-500';
+            const iconColor = info.isOverdue ? 'text-red-600' : 'text-amber-500';
             return (
               <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${bgColor} mb-3`}>
                 <AlertTriangle className={`w-4 h-4 flex-shrink-0 ${iconColor}`} />
@@ -373,17 +370,17 @@ const PatientList = () => {
               <span className="font-medium text-slate-500">Last Visit:</span>{' '}
               <span>{patient.lastVisit
                 ? new Date(patient.lastVisit).toLocaleDateString('tr-TR')
-                : <span className="text-gray-400">-</span>}</span>
+                : <span className="text-gray-500">-</span>}</span>
             </div>
             <div className="flex justify-between items-center pb-2 border-b border-gray-50 text-slate-600">
               <span className="font-medium text-slate-500">Next Appt:</span>{' '}
               <span>{patient.nextAppointment
                 ? new Date(patient.nextAppointment).toLocaleDateString('tr-TR')
-                : <span className="text-gray-400">-</span>}</span>
+                : <span className="text-gray-500">-</span>}</span>
             </div>
             <div className="flex justify-between items-center pb-2 text-slate-600">
               <span className="font-medium text-slate-500">Primary Cardio:</span>{' '}
-              <span className={patient.primary_cardiologist ? "text-cyan-700 font-semibold" : "text-red-500 font-bold"}>{assignedDisplay}</span>
+              <span className={patient.primary_cardiologist ? "text-cyan-700 font-semibold" : "text-red-600 font-bold"}>{assignedDisplay}</span>
             </div>
             {patient.assigned_specialists && patient.assigned_specialists.length > 0 && (
               <p className="text-xs text-gray-500 mt-1">
@@ -396,7 +393,7 @@ const PatientList = () => {
             <Link to={`/patients/${detailParam}`} className="w-full">
               <Button
                 variant="outline"
-                className="w-full bg-white/50 hover:bg-white text-slate-700 hover:text-cyan-600 border border-gray-200 rounded-xl transition-colors shadow-sm"
+                className="w-full bg-white/50 hover:bg-white text-slate-700 hover:text-cyan-800 border border-gray-200 rounded-xl transition-colors shadow-sm"
               >
                 View Full Profile →
               </Button>
@@ -461,7 +458,7 @@ const PatientList = () => {
   // table row instead of a card.
   const renderPatientRow = (patient: StrapiPatient, sectionType: 'primary' | 'consulting') => {
     const status = safeText(patient.statu) || "New";
-    const assignedDisplay = patient.primary_cardiologist ? patient.primary_cardiologist.fullName : "Atanmamış (HATA)";
+    const assignedDisplay = patient.primary_cardiologist ? patient.primary_cardiologist.fullName : "No cardiologist assigned";
     const detailParam = safeText(patient.documentId) || String(patient.id);
     const isReturning = returningPatient === patient.documentId;
     const deadlineInfo = getReportDeadlineInfo(patient);
@@ -469,7 +466,7 @@ const PatientList = () => {
     return (
       <TableRow key={`${sectionType}-row-${patient.documentId || patient.id}`}>
         <TableCell className="whitespace-nowrap">
-          <Link to={`/patients/${detailParam}`} className="font-medium text-slate-800 hover:text-cyan-600">
+          <Link to={`/patients/${detailParam}`} className="font-medium text-slate-800 hover:text-cyan-800">
             {patientFullName(patient)}
           </Link>
         </TableCell>
@@ -478,22 +475,22 @@ const PatientList = () => {
         </TableCell>
         <TableCell className="whitespace-nowrap">{calculateAge(patient.dateOfBirth)}</TableCell>
         <TableCell className="whitespace-nowrap">
-          {patient.lastVisit ? new Date(patient.lastVisit).toLocaleDateString('tr-TR') : <span className="text-gray-400">-</span>}
+          {patient.lastVisit ? new Date(patient.lastVisit).toLocaleDateString('tr-TR') : <span className="text-gray-500">-</span>}
         </TableCell>
         <TableCell className="whitespace-nowrap">
-          {patient.nextAppointment ? new Date(patient.nextAppointment).toLocaleDateString('tr-TR') : <span className="text-gray-400">-</span>}
+          {patient.nextAppointment ? new Date(patient.nextAppointment).toLocaleDateString('tr-TR') : <span className="text-gray-500">-</span>}
         </TableCell>
         <TableCell className="whitespace-nowrap">
-          <span className={patient.primary_cardiologist ? "text-cyan-700 font-semibold" : "text-red-500 font-bold"}>{assignedDisplay}</span>
+          <span className={patient.primary_cardiologist ? "text-cyan-700 font-semibold" : "text-red-600 font-bold"}>{assignedDisplay}</span>
         </TableCell>
         <TableCell className="whitespace-nowrap">
           {deadlineInfo ? (
             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${deadlineInfo.isOverdue ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'}`}>
               <AlertTriangle className="w-3 h-3" />
-              {deadlineInfo.isOverdue ? `Overdue ${Math.abs(deadlineInfo.diffDays)}d` : `${deadlineInfo.diffDays}d left`}
+              {deadlineInfo.short}
             </span>
           ) : (
-            <span className="text-gray-400">-</span>
+            <span className="text-gray-500">-</span>
           )}
         </TableCell>
         <TableCell className="whitespace-nowrap">
@@ -621,7 +618,7 @@ const PatientList = () => {
                   className="w-full h-11 pl-10 rounded-xl bg-white/50 border-gray-200 focus:bg-white transition-colors"
                 />
                 <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
-                  <span className="text-gray-400">🔍</span>
+                  <span className="text-gray-500">🔍</span>
                 </div>
               </div>
 
@@ -652,7 +649,7 @@ const PatientList = () => {
               <Button
                 onClick={handleExcelExport}
                 disabled={exporting}
-                className="h-12 bg-green-600 hover:bg-green-700 text-white rounded-xl px-6 w-full sm:w-auto font-semibold shadow-sm transition-all"
+                className="h-12 bg-green-700 hover:bg-green-800 text-white rounded-xl px-6 w-full sm:w-auto font-semibold shadow-sm transition-all"
               >
                 {exporting ? (
                   <>
@@ -689,10 +686,10 @@ const PatientList = () => {
               onValueChange={handleViewModeChange}
               className="bg-white/50 border border-gray-200 rounded-xl p-1"
             >
-              <ToggleGroupItem value="card" aria-label="Card View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#089bab] data-[state=on]:text-white">
+              <ToggleGroupItem value="card" aria-label="Card View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#077580] data-[state=on]:text-white">
                 <LayoutGrid className="w-4 h-4" /> Card View
               </ToggleGroupItem>
-              <ToggleGroupItem value="list" aria-label="List View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#089bab] data-[state=on]:text-white">
+              <ToggleGroupItem value="list" aria-label="List View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#077580] data-[state=on]:text-white">
                 <ListIcon className="w-4 h-4" /> List View
               </ToggleGroupItem>
             </ToggleGroup>
@@ -788,7 +785,7 @@ const PatientList = () => {
                         'No pending patient approvals.'
                       )
                     ) : filteredConsulting.filter(p => p.assignmentStatus === 'Pending').length === 0 ? (
-                      <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-4 text-slate-400 text-sm text-center">
+                      <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-4 text-slate-500 text-sm text-center">
                         No pending patient approvals.
                       </div>
                     ) : (
@@ -813,7 +810,7 @@ const PatientList = () => {
                         'No approved patients in your list.'
                       )
                     ) : filteredConsulting.filter(p => p.assignmentStatus === 'Approved').length === 0 ? (
-                      <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-4 text-slate-400 text-sm text-center">
+                      <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-4 text-slate-500 text-sm text-center">
                         No approved patients in your list.
                       </div>
                     ) : (

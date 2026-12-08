@@ -149,7 +149,7 @@ const PatientPool = () => {
       <div className="container mx-auto p-4 sm:p-6" style={{zIndex:10, position:'relative'}}>
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold" style={{ color: '#29a8b6' }}>Patient Pool</h1>
+          <h1 className="text-4xl font-bold" style={{ color: '#077580' }}>Patient Pool</h1>
           <div className="flex items-center space-x-4">
             <Badge variant="secondary" className="text-lg px-4 py-2">
               {loading ? '...' : `${filteredPatients.length} patients waiting`}
@@ -161,7 +161,7 @@ const PatientPool = () => {
         <Card className="glass-card mb-6 overflow-visible">
           <CardHeader className="pb-3 border-b border-gray-100/50">
             <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl text-slate-700">
-              <Filter className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-500" />
+              <Filter className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-700" />
               <span>Filters</span>
             </CardTitle>
           </CardHeader>
@@ -169,7 +169,7 @@ const PatientPool = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Search */}
               <div className="relative sm:col-span-2 lg:col-span-1">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
                 <Input
                   placeholder="Search patients..."
                   value={searchTerm}
@@ -238,7 +238,7 @@ const PatientPool = () => {
           <CardContent>
             {loading ? (
               <div className="flex flex-col items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-cyan-500 mb-3" />
+                <Loader2 className="w-8 h-8 animate-spin text-cyan-700 mb-3" />
                 <p className="text-gray-500">Loading pool patients...</p>
               </div>
             ) : (
@@ -290,12 +290,12 @@ const PatientPool = () => {
                         </TableCell>
                         <TableCell className="hidden lg:table-cell">
                           <div className="text-xs sm:text-sm text-gray-600">
-                            {patient.hospital?.name || <span className="text-gray-400">-</span>}
+                            {patient.hospital?.name || <span className="text-gray-500">-</span>}
                           </div>
                         </TableCell>
                         <TableCell className="hidden xl:table-cell">
                           <div className="text-xs sm:text-sm font-medium">
-                            {patient.primaryCardiologist?.fullName || <span className="text-red-500 font-bold">Atanmamış (HATA)</span>}
+                            {patient.primaryCardiologist?.fullName || <span className="text-red-600 font-bold">No cardiologist assigned</span>}
                           </div>
                         </TableCell>
                         <TableCell className="hidden lg:table-cell">
@@ -328,7 +328,7 @@ const PatientPool = () => {
                               size="sm"
                               onClick={() => handleAssignToMe(patient)}
                               disabled={assigningId === patient.documentId}
-                              className="bg-cyan-600 hover:bg-cyan-700 text-white text-xs px-2 py-1 sm:px-3 sm:py-2"
+                              className="bg-cyan-700 hover:bg-cyan-800 text-white text-xs px-2 py-1 sm:px-3 sm:py-2"
                             >
                               {assigningId === patient.documentId ? (
                                 <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 animate-spin" />
@@ -341,7 +341,7 @@ const PatientPool = () => {
                             <Button
                               size="sm"
                               onClick={() => handleAssignPatient(patient.documentId)}
-                              className="bg-green-600 hover:bg-green-700 text-white text-xs px-2 py-1 sm:px-3 sm:py-2"
+                              className="bg-green-700 hover:bg-green-800 text-white text-xs px-2 py-1 sm:px-3 sm:py-2"
                             >
                               <UserCheck className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                               <span className="hidden sm:inline">Assign</span>

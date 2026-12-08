@@ -163,7 +163,7 @@ const ProfileEdit = () => {
       <div className="container mx-auto p-6 max-w-4xl">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2" style={{ color: '#29a8b6' }}>Edit Profile</h1>
+          <h1 className="text-4xl font-bold mb-2" style={{ color: '#077580' }}>Edit Profile</h1>
           <p className="text-gray-600">Update your professional information</p>
         </div>
 
@@ -172,7 +172,7 @@ const ProfileEdit = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <div className="w-9 h-9 rounded-xl bg-[hsl(184,44%,90%)] flex items-center justify-center">
-                <User className="w-5 h-5 text-[hsl(184,58%,44%)]" />
+                <User className="w-5 h-5 text-[hsl(185,90%,26%)]" />
               </div>
               <span>Professional Information</span>
             </CardTitle>
@@ -186,7 +186,7 @@ const ProfileEdit = () => {
                 disabled
                 className="h-12 text-base bg-gray-50"
               />
-              <p className="text-xs text-gray-400 mt-1">Contact admin to change your name</p>
+              <p className="text-xs text-gray-500 mt-1">Contact admin to change your name</p>
             </div>
 
             {/* Email Address (Disabled / Read-only) */}
@@ -194,7 +194,7 @@ const ProfileEdit = () => {
               <label className="block text-gray-700 font-semibold mb-2">Email Address</label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="w-4 h-4 text-gray-400" />
+                  <Mail className="w-4 h-4 text-gray-500" />
                 </div>
                 <Input
                   value={currentUser.email || ''}
@@ -202,7 +202,7 @@ const ProfileEdit = () => {
                   className="pl-10 h-12 text-base bg-gray-50 text-gray-700 cursor-not-allowed"
                 />
               </div>
-              <p className="text-xs text-gray-400 mt-1">Contact admin to change your email address</p>
+              <p className="text-xs text-gray-500 mt-1">Contact admin to change your email address</p>
             </div>
 
             {/* Specialty */}
@@ -213,7 +213,7 @@ const ProfileEdit = () => {
                 disabled
                 className="h-12 text-base bg-gray-50"
               />
-              <p className="text-xs text-gray-400 mt-1">Contact admin to change your specialty</p>
+              <p className="text-xs text-gray-500 mt-1">Contact admin to change your specialty</p>
             </div>
 
             {/* Phone (editable) */}
@@ -221,7 +221,7 @@ const ProfileEdit = () => {
               <label className="block text-gray-700 font-semibold mb-2">Phone Number</label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Phone className="w-4 h-4 text-gray-400" />
+                  <Phone className="w-4 h-4 text-gray-500" />
                 </div>
                 <Input
                   type="tel"
@@ -236,19 +236,19 @@ const ProfileEdit = () => {
             {/* Hospital (editable dropdown) */}
             <div>
               <label className="flex items-center gap-2 text-gray-700 font-semibold mb-2">
-                <Building2 className="w-4 h-4 text-[hsl(184,58%,44%)]" />
+                <Building2 className="w-4 h-4 text-[hsl(185,90%,26%)]" />
                 Hospital
               </label>
               {currentUser.hospital && (
                 <div className="flex items-center gap-2 mb-2 px-3 py-2 bg-[hsl(184,44%,96%)] rounded-lg border border-[hsl(184,44%,87%)]">
-                  <Building2 className="w-4 h-4 text-[hsl(184,58%,44%)]" />
+                  <Building2 className="w-4 h-4 text-[hsl(185,90%,26%)]" />
                   <span className="text-sm font-medium text-[hsl(184,91%,17%)]">
                     Current: {currentUser.hospital}
                   </span>
                 </div>
               )}
               {loadingHospitals ? (
-                <div className="flex items-center gap-2 text-gray-400 h-12">
+                <div className="flex items-center gap-2 text-gray-500 h-12">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span className="text-sm">Loading hospitals...</span>
                 </div>
@@ -281,7 +281,7 @@ const ProfileEdit = () => {
               <Button
                 onClick={handleSave}
                 disabled={saving}
-                className="bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white h-11 px-6 rounded-xl shadow-sm transition-all"
+                className="bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white h-11 px-6 rounded-xl shadow-sm transition-all"
               >
                 {saving ? (
                   <>
@@ -303,7 +303,7 @@ const ProfileEdit = () => {
         <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <Shield className="w-6 h-6 text-cyan-600" />
+              <Shield className="w-6 h-6 text-cyan-700" />
               <span>Data Sharing Consent</span>
             </CardTitle>
           </CardHeader>
@@ -343,7 +343,7 @@ const ProfileEdit = () => {
                     <span className="text-xs font-medium">Active</span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1 text-gray-400">
+                  <div className="flex items-center gap-1 text-gray-500">
                     <ShieldX className="w-5 h-5" />
                     <span className="text-xs font-medium">Inactive</span>
                   </div>
@@ -357,7 +357,7 @@ const ProfileEdit = () => {
         <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg mt-6">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <Bell className="w-6 h-6 text-cyan-600" />
+              <Bell className="w-6 h-6 text-cyan-700" />
               <span>Email Notifications</span>
             </CardTitle>
           </CardHeader>
@@ -398,7 +398,7 @@ const ProfileEdit = () => {
                     <span className="text-xs font-medium">Active</span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1 text-gray-400">
+                  <div className="flex items-center gap-1 text-gray-500">
                     <BellOff className="w-5 h-5" />
                     <span className="text-xs font-medium">Inactive</span>
                   </div>

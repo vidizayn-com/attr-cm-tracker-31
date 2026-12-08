@@ -8,6 +8,7 @@ import { Zap, Loader2, Users, CheckCircle2, Clock, AlertTriangle } from 'lucide-
 import { strapiGet } from '@/lib/strapiClient';
 import { useUser } from '@/contexts/UserContext';
 import { formatDistanceToNow, parseISO } from 'date-fns';
+import { reportDeadlineText } from '@/lib/patientSchema';
 
 // The report date is stored as a calendar day (YYYY-MM-DD). Read as a time it is UTC midnight, so a report made a
 // minute ago showed as "about 11 hours ago". Calendar days are compared in local time; real timestamps keep the
@@ -191,7 +192,7 @@ const Dashboard = () => {
                       </div>
                       <div className="kpi-info">
                           <h4>Reports Overdue</h4>
-                          <div className="value flex items-baseline text-red-500">
+                          <div className="value flex items-baseline text-red-600">
                               {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : stats?.overdueReports ?? 0}
                           </div>
                       </div>
@@ -206,7 +207,7 @@ const Dashboard = () => {
           <Card className="glass-card border-none shadow-lg">
             <CardHeader>
               <CardTitle className="text-lg sm:text-xl flex items-center gap-2 text-slate-800">
-                <Zap className="w-5 h-5" style={{ color: '#29a8b6' }} />
+                <Zap className="w-5 h-5" style={{ color: '#077580' }} />
                 Quick Actions
               </CardTitle>
             </CardHeader>
@@ -226,7 +227,7 @@ const Dashboard = () => {
                       className="p-4 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors"
                     >
                       <div className="text-lg sm:text-xl font-semibold text-amber-700">Patient Pool</div>
-                      <p className="text-amber-600 text-sm sm:text-base">View patients waiting for specialist assignment</p>
+                      <p className="text-amber-700 text-sm sm:text-base">View patients waiting for specialist assignment</p>
                     </Link>
                   </>
                 ) : (
@@ -243,7 +244,7 @@ const Dashboard = () => {
                       className="p-4 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors"
                     >
                       <div className="text-lg sm:text-xl font-semibold text-amber-700">Patient Pool</div>
-                      <p className="text-amber-600 text-sm sm:text-base">Pick up patients from your hospital's pool</p>
+                      <p className="text-amber-700 text-sm sm:text-base">Pick up patients from your hospital's pool</p>
                     </Link>
                   </>
                 )}
@@ -254,7 +255,7 @@ const Dashboard = () => {
 
         {/* Data Trends Section */}
         <div className="mt-6 sm:mt-8">
-          <h2 className="text-xl sm:text-2xl font-bold mb-4" style={{ color: '#29a8b6' }}>Data Trends</h2>
+          <h2 className="text-xl sm:text-2xl font-bold mb-4" style={{ color: '#077580' }}>Data Trends</h2>
 
           {/* Side-by-side Bar Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
@@ -347,7 +348,7 @@ const Dashboard = () => {
                         className="flex justify-between items-center p-2.5 bg-red-50 hover:bg-red-100/80 rounded-xl cursor-pointer transition-colors"
                       >
                         <span className="text-sm font-medium text-slate-800">Patient: {p.name}</span>
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">{p.medicationReport?.daysLeft ?? '—'} days left</span>
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">{reportDeadlineText(p.medicationReport?.daysLeft).label}</span>
                       </div>
                     ))}
                   </div>
@@ -359,7 +360,7 @@ const Dashboard = () => {
 
             <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
               <CardHeader className="pb-3">
-                <CardTitle className="text-lg sm:text-xl text-amber-600">Data Entry Assignment Needed</CardTitle>
+                <CardTitle className="text-lg sm:text-xl text-amber-700">Data Entry Assignment Needed</CardTitle>
               </CardHeader>
               <CardContent>
                 {sectionsLoading ? (

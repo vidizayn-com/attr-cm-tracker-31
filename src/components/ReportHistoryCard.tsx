@@ -26,7 +26,7 @@ const dateOrDash = (iso?: string | null) => (iso ? isoToDdMmYyyy(iso) : "—");
 function SnapshotValues({ entry }: { entry: ReportHistoryEntry }) {
   return (
     <>
-      <div className="text-[11px] text-slate-500 mb-2">Raporun düzenlendiği andaki değerler</div>
+      <div className="text-[11px] text-slate-500 mb-2">Values at the time the report was issued</div>
       <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1.5 text-xs">
         {snapshotRows(entry.snapshot).map((r) => (
           <div key={r.label} className="flex justify-between gap-3 border-b border-slate-200/70 py-1">
@@ -45,15 +45,15 @@ export default function ReportHistoryCard({ history, loaded, error, lastReportDa
 
   let body: React.ReactNode;
   if (error) {
-    body = <div className="text-sm text-red-600">Rapor geçmişi yüklenemedi. Sayfayı yenileyip tekrar deneyin.</div>;
+    body = <div className="text-sm text-red-600">Could not load the report history. Refresh the page and try again.</div>;
   } else if (!loaded) {
-    body = <div className="text-sm text-slate-500">Rapor geçmişi yükleniyor…</div>;
+    body = <div className="text-sm text-slate-500">Loading report history…</div>;
   } else if (history.length === 0) {
     body = (
       <div className="text-sm text-slate-600">
         {lastReportDate
-          ? `Bu hasta için rapor geçmişi henüz tutulmamış. Önceki son rapor tarihi: ${isoToDdMmYyyy(String(lastReportDate).split("T")[0])}. Bundan sonra düzenlenen her rapor burada listelenir.`
-          : "Bu hasta için henüz rapor düzenlenmedi. Düzenlenen her rapor burada listelenir."}
+          ? `No report history has been kept for this patient yet. Last report date on record: ${isoToDdMmYyyy(String(lastReportDate).split("T")[0])}. Every report issued from now on is listed here.`
+          : "No reports have been issued for this patient yet. Every issued report is listed here."}
       </div>
     );
   } else {
@@ -67,7 +67,7 @@ export default function ReportHistoryCard({ history, loaded, error, lastReportDa
             return (
               <div key={h.id} className="rounded-xl border border-slate-200 p-3">
                 <div className="flex items-center justify-between">
-                  <Badge variant="outline" className="rounded-lg border-[#089bab]/40 text-[#089bab]">{reportLabel(h.reportNo)}</Badge>
+                  <Badge variant="outline" className="rounded-lg border-[#077580]/40 text-[#077580]">{reportLabel(h.reportNo)}</Badge>
                   {hasValues && (
                     <Button variant="ghost" size="sm" className="h-8 rounded-lg text-xs" onClick={() => toggle(h.id)}>
                       {isOpen ? "Hide values" : "Show values"}
@@ -118,7 +118,7 @@ export default function ReportHistoryCard({ history, loaded, error, lastReportDa
                   <React.Fragment key={h.id}>
                     <TableRow>
                       <TableCell>
-                        <Badge variant="outline" className="rounded-lg border-[#089bab]/40 text-[#089bab]">{reportLabel(h.reportNo)}</Badge>
+                        <Badge variant="outline" className="rounded-lg border-[#077580]/40 text-[#077580]">{reportLabel(h.reportNo)}</Badge>
                       </TableCell>
                       <TableCell>{dateOrDash(h.reportDate)}</TableCell>
                       <TableCell>{dateOrDash(h.validUntil)}</TableCell>
@@ -129,7 +129,7 @@ export default function ReportHistoryCard({ history, loaded, error, lastReportDa
                             {isOpen ? "Hide" : "Show"}
                           </Button>
                         ) : (
-                          <span className="text-xs text-slate-400">—</span>
+                          <span className="text-xs text-slate-500">—</span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -153,7 +153,7 @@ export default function ReportHistoryCard({ history, loaded, error, lastReportDa
   return (
     <Card className="rounded-2xl mt-6 border-slate-200 shadow-sm" data-testid="report-history">
       <CardHeader>
-        <CardTitle className="text-[#089bab] flex items-center gap-2">
+        <CardTitle className="text-[#077580] flex items-center gap-2">
           <HistoryIcon className="w-5 h-5" />
           Report History
         </CardTitle>

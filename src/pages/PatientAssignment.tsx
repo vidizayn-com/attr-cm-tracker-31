@@ -285,7 +285,7 @@ const PatientAssignment = () => {
       <div className="container mx-auto p-4 sm:p-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 sm:mb-8 gap-4">
-          <h1 className="text-2xl sm:text-4xl font-bold" style={{ color: '#29a8b6' }}>
+          <h1 className="text-2xl sm:text-4xl font-bold" style={{ color: '#077580' }}>
             Patient Assignment
           </h1>
           <div className="flex flex-wrap gap-3">
@@ -308,7 +308,7 @@ const PatientAssignment = () => {
           <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
-                <div className="w-8 h-8 rounded-full bg-[hsl(184,44%,90%)] flex items-center justify-center text-sm font-bold text-[hsl(184,58%,44%)]">
+                <div className="w-8 h-8 rounded-full bg-[hsl(184,44%,90%)] flex items-center justify-center text-sm font-bold text-[hsl(185,90%,26%)]">
                   1
                 </div>
                 Select Department
@@ -320,7 +320,7 @@ const PatientAssignment = () => {
                   key={type.id}
                   onClick={() => setSelectedSpecialistType(type.id)}
                   className={`p-4 border-2 rounded-xl cursor-pointer transition-all duration-200 ${selectedSpecialistType === type.id
-                    ? 'border-[hsl(184,58%,44%)] bg-[hsl(184,44%,96%)] shadow-md'
+                    ? 'border-[hsl(185,90%,26%)] bg-[hsl(184,44%,96%)] shadow-md'
                     : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
                     }`}
                 >
@@ -333,7 +333,7 @@ const PatientAssignment = () => {
                       <div className="text-gray-500 text-sm">{type.description}</div>
                     </div>
                     {selectedSpecialistType === type.id && (
-                      <CheckCircle2 className="w-5 h-5 text-[hsl(184,58%,44%)]" />
+                      <CheckCircle2 className="w-5 h-5 text-[hsl(185,90%,26%)]" />
                     )}
                   </div>
                 </div>
@@ -345,10 +345,10 @@ const PatientAssignment = () => {
           <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
-                <div className="w-8 h-8 rounded-full bg-[hsl(184,44%,90%)] flex items-center justify-center text-sm font-bold text-[hsl(184,58%,44%)]">
+                <div className="w-8 h-8 rounded-full bg-[hsl(184,44%,90%)] flex items-center justify-center text-sm font-bold text-[hsl(185,90%,26%)]">
                   2
                 </div>
-                <Building2 className="w-5 h-5 text-[hsl(184,58%,44%)]" />
+                <Building2 className="w-5 h-5 text-[hsl(185,90%,26%)]" />
                 Select Hospital
               </CardTitle>
             </CardHeader>
@@ -362,7 +362,7 @@ const PatientAssignment = () => {
                   onChange={(e) => setSearchHospital(e.target.value)}
                   className="pl-10 h-11"
                 />
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
               </div>
 
               {loadingInstitutions ? (
@@ -378,7 +378,7 @@ const PatientAssignment = () => {
                       key={inst.documentId}
                       onClick={() => setSelectedHospitalDocId(inst.documentId)}
                       className={`p-4 border-2 rounded-xl cursor-pointer transition-all duration-200 ${selectedHospitalDocId === inst.documentId
-                        ? 'border-[hsl(184,58%,44%)] bg-[hsl(184,44%,96%)] shadow-md'
+                        ? 'border-[hsl(185,90%,26%)] bg-[hsl(184,44%,96%)] shadow-md'
                         : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
                         }`}
                     >
@@ -391,7 +391,7 @@ const PatientAssignment = () => {
                         </div>
                         <div className="flex items-center gap-1">
                           {selectedHospitalDocId === inst.documentId && (
-                            <CheckCircle2 className="w-5 h-5 text-[hsl(184,58%,44%)]" />
+                            <CheckCircle2 className="w-5 h-5 text-[hsl(185,90%,26%)]" />
                           )}
                         </div>
                       </div>
@@ -411,10 +411,10 @@ const PatientAssignment = () => {
           <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
-                <div className="w-8 h-8 rounded-full bg-[hsl(184,44%,90%)] flex items-center justify-center text-sm font-bold text-[hsl(184,58%,44%)]">
+                <div className="w-8 h-8 rounded-full bg-[hsl(184,44%,90%)] flex items-center justify-center text-sm font-bold text-[hsl(185,90%,26%)]">
                   3
                 </div>
-                <Stethoscope className="w-5 h-5 text-[hsl(184,58%,44%)]" />
+                <Stethoscope className="w-5 h-5 text-[hsl(185,90%,26%)]" />
                 Select Specialist
               </CardTitle>
             </CardHeader>
@@ -429,11 +429,11 @@ const PatientAssignment = () => {
                   className="pl-10 h-11"
                   disabled={!selectedSpecialistType || !selectedHospitalDocId}
                 />
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
               </div>
 
               {!selectedSpecialistType || !selectedHospitalDocId ? (
-                <div className="text-center text-gray-400 py-8 space-y-2">
+                <div className="text-center text-gray-500 py-8 space-y-2">
                   <Stethoscope className="w-10 h-10 mx-auto text-gray-300" />
                   <p className="text-sm">Select a department and hospital first</p>
                 </div>
@@ -453,7 +453,7 @@ const PatientAssignment = () => {
                   >
                     <div className="flex items-center space-x-3">
                       <div className="w-10 h-10 rounded-full bg-[hsl(184,44%,90%)] flex items-center justify-center">
-                        <Users className="w-5 h-5 text-[hsl(184,58%,44%)]" />
+                        <Users className="w-5 h-5 text-[hsl(185,90%,26%)]" />
                       </div>
                       <div className="flex-1">
                         <div className="font-semibold text-[hsl(184,91%,17%)]">
@@ -464,13 +464,13 @@ const PatientAssignment = () => {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-sm font-bold text-[hsl(184,58%,44%)]">
+                        <div className="text-sm font-bold text-[hsl(185,90%,26%)]">
                           {selectedHospitalPoolCount}
                         </div>
-                        <div className="text-xs text-gray-400">in pool</div>
+                        <div className="text-xs text-gray-500">in pool</div>
                       </div>
                       {selectedDoctorDocId === 'patient-pool' && (
-                        <CheckCircle2 className="w-5 h-5 text-[hsl(184,58%,44%)]" />
+                        <CheckCircle2 className="w-5 h-5 text-[hsl(185,90%,26%)]" />
                       )}
                     </div>
                   </div>
@@ -479,7 +479,7 @@ const PatientAssignment = () => {
                   {filteredDoctors.length > 0 && (
                     <div className="flex items-center gap-2 py-1">
                       <div className="flex-1 h-px bg-gray-200" />
-                      <span className="text-xs text-gray-400 font-medium">or assign directly</span>
+                      <span className="text-xs text-gray-500 font-medium">or assign directly</span>
                       <div className="flex-1 h-px bg-gray-200" />
                     </div>
                   )}
@@ -491,13 +491,13 @@ const PatientAssignment = () => {
                         key={doc.documentId}
                         onClick={() => setSelectedDoctorDocId(doc.documentId)}
                         className={`p-4 border-2 rounded-xl cursor-pointer transition-all duration-200 ${selectedDoctorDocId === doc.documentId
-                          ? 'border-[hsl(184,58%,44%)] bg-[hsl(184,44%,96%)] shadow-md'
+                          ? 'border-[hsl(185,90%,26%)] bg-[hsl(184,44%,96%)] shadow-md'
                           : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
                           }`}
                       >
                         <div className="flex items-start justify-between">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-[hsl(184,44%,90%)] flex items-center justify-center text-lg font-bold text-[hsl(184,58%,44%)]">
+                            <div className="w-10 h-10 rounded-full bg-[hsl(184,44%,90%)] flex items-center justify-center text-lg font-bold text-[hsl(185,90%,26%)]">
                               {doc.fullName.charAt(0)}
                             </div>
                             <div>
@@ -506,7 +506,7 @@ const PatientAssignment = () => {
                             </div>
                           </div>
                           {selectedDoctorDocId === doc.documentId && (
-                            <CheckCircle2 className="w-5 h-5 text-[hsl(184,58%,44%)] mt-1" />
+                            <CheckCircle2 className="w-5 h-5 text-[hsl(185,90%,26%)] mt-1" />
                           )}
                         </div>
 
@@ -530,7 +530,7 @@ const PatientAssignment = () => {
                               }}
                             />
                           </div>
-                          <div className="flex justify-between text-[11px] text-gray-400">
+                          <div className="flex justify-between text-[11px] text-gray-500">
                             <span className="font-semibold text-gray-600">
                               {doc.totalPatientCount} patient(s)
                             </span>
@@ -539,7 +539,7 @@ const PatientAssignment = () => {
                       </div>
                     ))
                   ) : (
-                    <div className="text-center text-gray-400 py-4 text-sm">
+                    <div className="text-center text-gray-500 py-4 text-sm">
                       No doctors found for this department at the selected hospital
                     </div>
                   )}
@@ -554,7 +554,7 @@ const PatientAssignment = () => {
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full h-24 p-3 border border-gray-200 rounded-xl resize-none text-sm focus:outline-none focus:ring-2 focus:ring-[hsl(184,58%,44%)]/30"
+                  className="w-full h-24 p-3 border border-gray-200 rounded-xl resize-none text-sm focus:outline-none focus:ring-2 focus:ring-[hsl(185,90%,26%)]/30"
                   placeholder="Enter any additional notes about this assignment..."
                 />
               </div>
@@ -574,7 +574,7 @@ const PatientAssignment = () => {
           </Button>
           <Button
             onClick={handleSubmit}
-            className="bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-8 h-11 w-full sm:w-auto shadow-sm transition-all"
+            className="bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-8 h-11 w-full sm:w-auto shadow-sm transition-all"
             disabled={
               !selectedSpecialistType ||
               !selectedHospitalDocId ||

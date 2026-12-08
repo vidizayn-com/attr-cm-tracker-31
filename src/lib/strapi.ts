@@ -43,7 +43,7 @@ async function fetchFromStrapi<T>(path: string, opts: FetchFromStrapiOptions = {
     });
   } catch (netErr: any) {
     console.error(`[fetchFromStrapi Network Error] ${opts.method ?? "GET"} ${path}:`, netErr);
-    throw new Error("Sunucuya bağlanılamadı. Lütfen internet bağlantınızı ve sunucunun erişilebilirliğini kontrol edin.");
+    throw new Error("Could not connect to the server. Check your internet connection and that the server is reachable.");
   }
 
   if (!res.ok) {
@@ -63,7 +63,7 @@ async function fetchFromStrapi<T>(path: string, opts: FetchFromStrapiOptions = {
       parsed?.error?.message ||
       parsed?.message ||
       details ||
-      (typeof text === "string" && text.length < 300 && !text.includes("<html") ? text : "İşlem gerçekleştirilemedi.");
+      (typeof text === "string" && text.length < 300 && !text.includes("<html") ? text : "The request could not be completed.");
 
     throw new Error(msg);
   }
@@ -266,6 +266,9 @@ export async function createMeasurement(input: {
   unit?: string;
   notes?: string;
   doctorId?: number | string;
+  /** Value before this change; recorded first if this type has no history yet. */
+  previousValue?: number | null;
+  previousDate?: string;
 }) {
   const created = await strapiPost<{ id: number, documentId: string, publishedAt: string }>(`/api/auth/doctor/add-measurement`, {
     patientId: input.patientId,
@@ -275,6 +278,8 @@ export async function createMeasurement(input: {
     unit: input.unit ?? null,
     notes: input.notes ?? null,
     doctorId: input.doctorId ?? null,
+    previousValue: input.previousValue ?? null,
+    previousDate: input.previousDate ?? null,
   });
   
   return created;

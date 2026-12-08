@@ -22,22 +22,22 @@ export type FormattedErrorResult = {
 export function getResponsibleRoleForField(fieldLabel: string): string {
   const f = fieldLabel.toLowerCase();
 
-  if (f.includes("kardiyolog") || f.includes("eko") || f.includes("lvh") || f.includes("ef ") || f.includes("ivs") || f.includes("pw") || f.includes("la")) {
-    return "Kardiyoloji Uzmanı";
+  if (f.includes("kardiyolog") || f.includes("cardiolog") || f.includes("eko") || f.includes("lvh") || f.includes("ef ") || f.includes("ivs") || f.includes("pw") || f.includes("la")) {
+    return "Cardiologist";
   }
-  if (f.includes("hematoloji") || f.includes("immünfiksasyon") || f.includes("ife") || f.includes("hafif zincir") || f.includes("free light chain")) {
-    return "Hematoloji Uzmanı";
+  if (f.includes("hematoloji") || f.includes("hematolog") || f.includes("immünfiksasyon") || f.includes("ife") || f.includes("hafif zincir") || f.includes("free light chain")) {
+    return "Hematologist";
   }
-  if (f.includes("nükleer tıp") || f.includes("sintigrafi") || f.includes("scintigraphy")) {
-    return "Nükleer Tıp Uzmanı";
+  if (f.includes("nükleer tıp") || f.includes("nuclear") || f.includes("sintigrafi") || f.includes("scintigraphy")) {
+    return "Nuclear Medicine Specialist";
   }
-  if (f.includes("genetik") || f.includes("anomali")) {
-    return "Genetik Uzmanı";
+  if (f.includes("genetik") || f.includes("genetic") || f.includes("anomali")) {
+    return "Geneticist";
   }
-  if (f.includes("nöroloji")) {
-    return "Nöroloji Uzmanı";
+  if (f.includes("nöroloji") || f.includes("neurolog")) {
+    return "Neurologist";
   }
-  return "İlgili Hekim";
+  return "Responsible Physician";
 }
 
 /**
@@ -63,13 +63,14 @@ export function formatPatientSaveError(error: any, contextInfo?: string): Format
     rawMsg.includes("Failed to fetch") ||
     rawMsg.includes("TypeError") ||
     rawMsg.includes("NetworkError") ||
-    rawMsg.includes("Sunucuya bağlanılamadı")
+    rawMsg.includes("Sunucuya bağlanılamadı") ||
+    rawMsg.includes("Could not connect to the server")
   ) {
     return {
-      title: "Sunucu Bağlantı Hatası",
+      title: "Server Connection Error",
       isValidationError: false,
-      userMessage: "Hasta kaydı güncellenemedi. Sunucuya bağlanırken bir iletişim hatası oluştu.",
-      nextAction: "Lütfen internet bağlantınızı ve sunucu erişiminizi kontrol edip tekrar deneyin.",
+      userMessage: "Patient record was not updated. A communication error occurred while connecting to the server.",
+      nextAction: "Check your internet connection and server access, then try again.",
       technicalDetails: rawMsg,
     };
   }
@@ -77,13 +78,13 @@ export function formatPatientSaveError(error: any, contextInfo?: string): Format
   // 2) Catch missing primary cardiologist
   if (rawMsg.includes("Primary Cardiologist") || rawMsg.includes("primary_cardiologist") || rawMsg.includes("kardiyolog")) {
     return {
-      title: "Eksik Zorunlu Bilgi",
+      title: "Missing Required Information",
       isValidationError: true,
-      userMessage: "Hasta kaydının tamamlanabilmesi için birincil kardiyolog seçilmesi gerekmektedir.",
+      userMessage: "A primary cardiologist must be selected to complete the patient record.",
       missingFields: [
-        { field: "Birincil Kardiyolog (Primary Cardiologist)", responsibleRole: "Kardiyoloji Uzmanı" }
+        { field: "Primary Cardiologist", responsibleRole: "Cardiologist" }
       ],
-      nextAction: "Lütfen birincil kardiyolog alanını doldurup tekrar kaydedin.",
+      nextAction: "Select a primary cardiologist and save again.",
     };
   }
 
@@ -96,58 +97,58 @@ export function formatPatientSaveError(error: any, contextInfo?: string): Format
 
   if (isDuplicate && mentionsPhone && !mentionsEmail) {
     return {
-      title: "Kayıt Güncellenemedi",
+      title: "Record Not Updated",
       isValidationError: true,
-      userMessage: "Girilen telefon numarasına sahip başka bir kayıt bulunmaktadır.",
-      nextAction: "Lütfen telefon numarasını kontrol edip tekrar deneyin.",
+      userMessage: "Another record already has this phone number.",
+      nextAction: "Check the phone number and try again.",
     };
   }
 
   // A bare "already exists" has always been shown as an email clash; a duplicate that names no field ("must be unique") is not guessed at.
   if (isDuplicate && (mentionsEmail || lowerMsg.includes("already exists"))) {
     return {
-      title: "Kayıt Güncellenemedi",
+      title: "Record Not Updated",
       isValidationError: true,
-      userMessage: "Girilen e-posta adresine sahip başka bir kayıt bulunmaktadır.",
-      nextAction: "Lütfen e-posta adresini kontrol edip tekrar deneyin.",
+      userMessage: "Another record already has this email address.",
+      nextAction: "Check the email address and try again.",
     };
   }
 
   if (mentionsEmail && /cannot be empty|at least 1|is required|required field/.test(lowerMsg)) {
     return {
-      title: "Kayıt Güncellenemedi",
+      title: "Record Not Updated",
       isValidationError: true,
-      userMessage: "E-posta alanı boş olarak kaydedilemedi.",
-      nextAction: "Geçerli bir e-posta adresi yazın ya da e-posta alanını hiç doldurmadan tekrar kaydedin.",
+      userMessage: "The email field cannot be saved empty.",
+      nextAction: "Enter a valid email address, or leave the email field blank and save again.",
     };
   }
 
   if (mentionsEmail && /valid email|invalid|must be a valid/.test(lowerMsg)) {
     return {
-      title: "Kayıt Güncellenemedi",
+      title: "Record Not Updated",
       isValidationError: true,
-      userMessage: "Girdiğiniz e-posta adresi geçerli bir formatta değil.",
-      nextAction: "Lütfen e-posta adresini kontrol edip tekrar deneyin.",
+      userMessage: "The email address is not in a valid format.",
+      nextAction: "Check the email address and try again.",
     };
   }
 
   // 4) 403 Forbidden / Authorization
-  if (rawMsg.includes("Forbidden") || rawMsg.includes("yetki") || rawMsg.includes("403")) {
+  if (rawMsg.includes("Forbidden") || rawMsg.includes("yetki") || rawMsg.includes("outside your specialty") || rawMsg.includes("not linked to this patient") || rawMsg.includes("403")) {
     return {
-      title: "Yetki Sınırı",
+      title: "Not Permitted",
       isValidationError: false,
-      userMessage: "Bu alanda değişiklik yapma yetkiniz bulunmamaktadır.",
-      nextAction: "Bu bilgi yalnızca yetkili uzman hekim tarafından güncellenebilir.",
+      userMessage: "You do not have permission to change this field.",
+      nextAction: "Only an authorised specialist can update this information.",
       technicalDetails: rawMsg,
     };
   }
 
   // 5) Generic fallback for unexpected backend or validation errors
   return {
-    title: "Hasta Kaydı Güncellenemedi",
+    title: "Patient Record Not Updated",
     isValidationError: false,
-    userMessage: "Kaydetme işlemi sırasında bir hata oluştu.",
-    nextAction: "Lütfen doldurulan alanları kontrol edin. Sorun devam ederse sistem yöneticinizle iletişime geçin.",
+    userMessage: "An error occurred while saving.",
+    nextAction: "Check the fields you filled in. If the problem continues, contact your system administrator.",
     technicalDetails: rawMsg,
   };
 }

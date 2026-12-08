@@ -288,12 +288,12 @@ export function validatePatientFormData(
   const pc = (data.primaryCardiologistDocId ?? "").trim();
   const em = (data.email ?? "").trim();
 
-  if (!fn) missingFields.push("Ad (First Name)");
-  if (!ln) missingFields.push("Soyad (Last Name)");
-  if (!gd) missingFields.push("Cinsiyet (Gender)");
-  if (!dob) missingFields.push("Doğum Tarihi (Date of Birth)");
-  if (!cn) missingFields.push("İletişim Numarası (Contact Number)");
-  if (!pc) missingFields.push("Birincil Kardiyolog (Primary Cardiologist)");
+  if (!fn) missingFields.push("First Name");
+  if (!ln) missingFields.push("Last Name");
+  if (!gd) missingFields.push("Gender");
+  if (!dob) missingFields.push("Date of Birth");
+  if (!cn) missingFields.push("Contact Number");
+  if (!pc) missingFields.push("Primary Cardiologist");
 
   if (em) {
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
@@ -301,7 +301,7 @@ export function validatePatientFormData(
       return {
         isValid: false,
         missingFields: [],
-        errorMessage: "Girdiğiniz e-posta adresi geçerli bir formatta değil.",
+        errorMessage: "The email address is not in a valid format.",
       };
     }
   }
@@ -311,8 +311,8 @@ export function validatePatientFormData(
     const cPhone = (data.caregiverPhone ?? "").trim();
     const cEmail = (data.caregiverEmail ?? "").trim();
 
-    if (!cName) missingFields.push("Hasta Yakını Adı (Caregiver Name)");
-    if (!cPhone) missingFields.push("Hasta Yakını Telefonu (Caregiver Phone)");
+    if (!cName) missingFields.push("Caregiver Name");
+    if (!cPhone) missingFields.push("Caregiver Phone");
 
     if (cEmail) {
       const caregiverEmailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cEmail);
@@ -320,7 +320,7 @@ export function validatePatientFormData(
         return {
           isValid: false,
           missingFields: [],
-          errorMessage: "Hasta yakını e-posta adresi geçerli bir formatta değil.",
+          errorMessage: "The caregiver email address is not in a valid format.",
         };
       }
     }
@@ -328,7 +328,7 @@ export function validatePatientFormData(
 
   if (options?.isReportTracker) {
     const rd = (data.reportDeadline ?? "").trim();
-    if (!rd) missingFields.push("Rapor Yenileme Tarihi (Next Renewal Date)");
+    if (!rd) missingFields.push("Next Renewal Date");
 
     const pt = (data.patientType ?? "").trim();
     if (!pt) missingFields.push("Patient Type");
@@ -341,7 +341,7 @@ export function validatePatientFormData(
     return {
       isValid: false,
       missingFields,
-      errorMessage: `Lütfen zorunlu alanları doldurun: ${missingFields.join(", ")}`,
+      errorMessage: `Fill in the required fields: ${missingFields.join(", ")}`,
     };
   }
 
@@ -350,4 +350,29 @@ export function validatePatientFormData(
     missingFields: [],
     errorMessage: "",
   };
+}
+
+// One wording for the report deadline on every screen (dashboard, lists, tracker, reminders).
+export type ReportDeadlineKind = "none" | "overdue" | "due-soon" | "ok";
+export const REPORT_DUE_SOON_DAYS = 20;
+
+export function reportDeadlineText(daysLeft: number | null | undefined): { kind: ReportDeadlineKind; label: string } {
+  if (daysLeft === null || daysLeft === undefined || !Number.isFinite(Number(daysLeft))) {
+    return { kind: "none", label: "No deadline set" };
+  }
+  const d = Math.round(Number(daysLeft));
+  if (d < 0) return { kind: "overdue", label: `Overdue by ${Math.abs(d)} day${Math.abs(d) === 1 ? "" : "s"}` };
+  if (d === 0) return { kind: "due-soon", label: "Due today" };
+  return { kind: d <= REPORT_DUE_SOON_DAYS ? "due-soon" : "ok", label: `Due in ${d} day${d === 1 ? "" : "s"}` };
+}
+
+/** Days from today to a YYYY-MM-DD deadline; null when there is no usable deadline. */
+export function daysUntilReportDeadline(reportDeadline?: string | null): number | null {
+  if (!reportDeadline) return null;
+  const parts = String(reportDeadline).trim().split("T")[0].split("-").map((x) => parseInt(x, 10));
+  if (parts.length !== 3 || parts.some((n) => isNaN(n))) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const deadline = new Date(parts[0], parts[1] - 1, parts[2]);
+  return Math.round((deadline.getTime() - today.getTime()) / 86400000);
 }

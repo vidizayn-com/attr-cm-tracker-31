@@ -32,9 +32,9 @@ const getHeaders = () => {
 };
 
 export function parseStrapiErrorMessage(text: string, status: number): string {
-  if (!text) return `İşlem başarısız oldu (${status})`;
+  if (!text) return `Request failed (${status})`;
   if (typeof text === 'string' && (text.includes("Failed to fetch") || text.includes("TypeError") || text.includes("NetworkError"))) {
-    return "Sunucuya bağlanılamadı. Lütfen internet bağlantınızı ve sunucunun erişilebilirliğini kontrol edin.";
+    return "Could not connect to the server. Check your internet connection and that the server is reachable.";
   }
   try {
     const json = typeof text === 'string' ? JSON.parse(text) : text;
@@ -43,13 +43,13 @@ export function parseStrapiErrorMessage(text: string, status: number): string {
     if (typeof msg === 'string' && msg.trim()) {
       const clean = msg.trim();
       if (clean.includes("already exists") || clean.includes("already has this email")) {
-        return "Bu e-posta adresine sahip bir hekim veya hasta zaten sistemde kayıtlı.";
+        return "A doctor or patient with this email address is already registered.";
       }
       if (clean.includes("already has this phone")) {
-        return "Bu telefon numarasına sahip bir hekim veya hasta zaten sistemde kayıtlı.";
+        return "A doctor or patient with this phone number is already registered.";
       }
       if (clean.includes("Failed to fetch")) {
-        return "Sunucuya bağlanılamadı. Lütfen bağlantınızı kontrol edin.";
+        return "Could not connect to the server. Check your connection.";
       }
       return clean;
     }
@@ -60,10 +60,10 @@ export function parseStrapiErrorMessage(text: string, status: number): string {
   // If text contains JSON or error string, extract or return clean Turkish message
   if (typeof text === 'string') {
     if (text.includes("already exists") || text.includes("already has this email")) {
-      return "Bu e-posta adresine sahip bir hekim veya hasta zaten sistemde kayıtlı.";
+      return "A doctor or patient with this email address is already registered.";
     }
     if (text.trim().startsWith('{') || text.trim().startsWith('[')) {
-      return "İşlem gerçekleştirilemedi. Lütfen girilen bilgileri kontrol edin.";
+      return "The request could not be completed. Check the information entered.";
     }
   }
 
@@ -80,7 +80,7 @@ export async function strapiPost<T = any>(path: string, body: any): Promise<T> {
     });
   } catch (netErr: any) {
     console.error(`[strapiPost Network Error] POST ${path}:`, netErr);
-    throw new Error("Sunucuya bağlanılamadı. Lütfen internet bağlantınızı ve sunucunun erişilebilirliğini kontrol edin.");
+    throw new Error("Could not connect to the server. Check your internet connection and that the server is reachable.");
   }
 
   if (!res.ok) {
@@ -109,7 +109,7 @@ export async function strapiPut<T = any>(path: string, body: any): Promise<T> {
     });
   } catch (netErr: any) {
     console.error(`[strapiPut Network Error] PUT ${path}:`, netErr);
-    throw new Error("Sunucuya bağlanılamadı. Lütfen internet bağlantınızı ve sunucunun erişilebilirliğini kontrol edin.");
+    throw new Error("Could not connect to the server. Check your internet connection and that the server is reachable.");
   }
 
   if (!res.ok) {
@@ -130,7 +130,7 @@ export async function strapiGet<T = any>(path: string): Promise<T> {
     });
   } catch (netErr: any) {
     console.error(`[strapiGet Network Error] GET ${path}:`, netErr);
-    throw new Error("Sunucuya bağlanılamadı. Lütfen internet bağlantınızı ve sunucunun erişilebilirliğini kontrol edin.");
+    throw new Error("Could not connect to the server. Check your internet connection and that the server is reachable.");
   }
 
   if (!res.ok) {

@@ -82,7 +82,7 @@ const ConsentReportTab = () => {
     if (reportLoading) {
         return (
             <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-[hsl(184,58%,44%)]" />
+                <Loader2 className="w-8 h-8 animate-spin text-[hsl(185,90%,26%)]" />
             </div>
         );
     }
@@ -149,7 +149,7 @@ const ConsentReportTab = () => {
                     <CardContent className="p-8 text-center">
                         <ShieldCheck className="w-12 h-12 text-gray-300 mx-auto mb-3" />
                         <h3 className="text-lg font-semibold text-slate-700 mb-1">No Consenting Doctors</h3>
-                        <p className="text-slate-400 text-sm">
+                        <p className="text-slate-500 text-sm">
                             No doctors have granted data sharing consent yet.
                         </p>
                     </CardContent>
@@ -183,8 +183,8 @@ const ConsentReportTab = () => {
                                     {doctor.patientCount} patients
                                 </Badge>
                                 {expandedDoctor === doctor.id
-                                    ? <ChevronUp className="w-5 h-5 text-gray-400" />
-                                    : <ChevronDown className="w-5 h-5 text-gray-400" />
+                                    ? <ChevronUp className="w-5 h-5 text-gray-500" />
+                                    : <ChevronDown className="w-5 h-5 text-gray-500" />
                                 }
                             </div>
                         </div>
@@ -192,7 +192,7 @@ const ConsentReportTab = () => {
                     {expandedDoctor === doctor.id && (
                         <CardContent className="pt-0">
                             {doctor.patients.length === 0 ? (
-                                <p className="text-slate-400 text-sm text-center py-6 bg-slate-50/50 rounded-xl my-2 border border-slate-100">No patient records yet</p>
+                                <p className="text-slate-500 text-sm text-center py-6 bg-slate-50/50 rounded-xl my-2 border border-slate-100">No patient records yet</p>
                             ) : (
                                 <div className="rounded-[12px] overflow-hidden border border-slate-200/60 bg-white">
                                     <Table>
@@ -284,7 +284,7 @@ const InvitationsTab = () => {
 
     const handleReinvite = async (inv: any) => {
         if (inv.registrationStatus === 'Completed') {
-            toast.error("Bu hekim zaten sistemde kayıtlıdır. Kayıtlı hekimlere yeniden davet gönderilemez.");
+            toast.error("This doctor is already registered. Registered doctors cannot be invited again.");
             return;
         }
 
@@ -306,13 +306,13 @@ const InvitationsTab = () => {
 
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data?.error?.message || data?.message || "Davet gönderilemedi");
+                throw new Error(data?.error?.message || data?.message || "Could not send the invitation");
             }
 
-            toast.success(`Yeni davet ${inv.emailAddress} adresine başarıyla gönderildi`);
+            toast.success(`New invitation sent to ${inv.emailAddress}`);
             await loadInvitations();
         } catch (err: any) {
-            toast.error(err.message || "Davet gönderilemedi");
+            toast.error(err.message || "Could not send the invitation");
         } finally {
             setReinvitingId(null);
         }
@@ -420,7 +420,7 @@ const InvitationsTab = () => {
             {/* Search and Filters */}
             <div className="glass-card flex flex-col md:flex-row gap-4 p-4 items-center">
                 <div className="relative flex-1 w-full">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <Input
                         placeholder="Search by physician name..."
                         value={searchName}
@@ -429,7 +429,7 @@ const InvitationsTab = () => {
                     />
                 </div>
                 <div className="relative flex-1 w-full">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <Input
                         placeholder="Search by email..."
                         value={searchEmail}
@@ -478,7 +478,7 @@ const InvitationsTab = () => {
             {/* Table */}
             {loading ? (
                 <div className="flex items-center justify-center py-12">
-                    <Loader2 className="w-8 h-8 animate-spin text-[hsl(184,58%,44%)]" />
+                    <Loader2 className="w-8 h-8 animate-spin text-[hsl(185,90%,26%)]" />
                 </div>
             ) : (
                 <div className="rounded-[12px] overflow-hidden border border-slate-200/60 bg-white">
@@ -534,7 +534,7 @@ const InvitationsTab = () => {
                             ))}
                             {sortedInvitations.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={8} className="text-center text-slate-400 py-8">
+                                    <TableCell colSpan={8} className="text-center text-slate-500 py-8">
                                         No invitations found
                                     </TableCell>
                                 </TableRow>
@@ -661,7 +661,7 @@ const AdminDashboard = () => {
             if (!res.ok) {
                 const rawErr = json?.error?.message || json?.error || json?.message || 'Failed to create doctor';
                 const cleanMsg = typeof rawErr === 'string' && (rawErr.includes('already exists') || rawErr.includes('already has this email'))
-                    ? 'Bu e-posta adresine sahip bir hekim zaten sistemde kayıtlı.'
+                    ? 'A doctor with this email address is already registered.'
                     : String(rawErr);
                 toast.error(cleanMsg);
                 return;
@@ -785,7 +785,7 @@ const AdminDashboard = () => {
             if (!res.ok) {
                 const rawErr = json?.error?.message || json?.error || json?.message || 'Failed to update doctor';
                 const cleanMsg = typeof rawErr === 'string' && (rawErr.includes('already exists') || rawErr.includes('already has this email'))
-                    ? 'Bu e-posta adresine sahip bir hekim zaten sistemde kayıtlı.'
+                    ? 'A doctor with this email address is already registered.'
                     : String(rawErr);
                 toast.error(cleanMsg);
                 return;
@@ -837,7 +837,7 @@ const AdminDashboard = () => {
     if (loading || !data) {
         return (
             <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-[hsl(184,58%,44%)]" />
+                <Loader2 className="w-8 h-8 animate-spin text-[hsl(185,90%,26%)]" />
             </div>
         );
     }
@@ -847,7 +847,7 @@ const AdminDashboard = () => {
     return (
         <div className="min-h-screen bg-[#f4f9f9] flex relative overflow-hidden font-sans w-full">
             {/* Ambient background */}
-            <div className="ambient-shape shape-1" style={{ top: '-10%', right: '-5%', background: '#089bab', width: '600px', height: '600px' }}></div>
+            <div className="ambient-shape shape-1" style={{ top: '-10%', right: '-5%', background: '#077580', width: '600px', height: '600px' }}></div>
             <div className="ambient-shape shape-2" style={{ bottom: '-10%', left: '-5%', background: '#6366f1', opacity: 0.15 }}></div>
 
             {/* Sidebar - Desktop */}
@@ -855,7 +855,7 @@ const AdminDashboard = () => {
                 <div className="flex flex-col gap-8">
                     {/* Brand */}
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#089bab] to-teal-600 flex items-center justify-center text-white shadow-md">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#077580] to-teal-600 flex items-center justify-center text-white shadow-md">
                             <Shield className="w-5 h-5" />
                         </div>
                         <div>
@@ -875,7 +875,7 @@ const AdminDashboard = () => {
                                     onClick={() => setActiveTab(item.id)}
                                     className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium text-sm text-left ${
                                         isActive 
-                                            ? 'bg-gradient-to-r from-[#089bab] to-teal-500 text-white shadow-md' 
+                                            ? 'bg-gradient-to-r from-[#077580] to-teal-500 text-white shadow-md' 
                                             : 'text-slate-600 hover:bg-slate-100/60 hover:text-slate-800'
                                     }`}
                                 >
@@ -909,14 +909,14 @@ const AdminDashboard = () => {
                         <div className="flex flex-col gap-8">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#089bab] to-teal-600 flex items-center justify-center text-white shadow-sm">
+                                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#077580] to-teal-600 flex items-center justify-center text-white shadow-sm">
                                         <Shield className="w-4 h-4" />
                                     </div>
                                     <span className="font-bold text-slate-800">Control Panel</span>
                                 </div>
                                 <button 
                                     onClick={() => setMobileMenuOpen(false)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                                    className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
@@ -935,7 +935,7 @@ const AdminDashboard = () => {
                                             }}
                                             className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium text-sm text-left ${
                                                 isActive 
-                                                    ? 'bg-gradient-to-r from-[#089bab] to-teal-500 text-white shadow-md' 
+                                                    ? 'bg-gradient-to-r from-[#077580] to-teal-500 text-white shadow-md' 
                                                     : 'text-slate-600 hover:bg-slate-100/60 hover:text-slate-800'
                                             }`}
                                         >
@@ -980,7 +980,7 @@ const AdminDashboard = () => {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <Button variant="outline" size="sm" onClick={loadDashboard} className="rounded-xl border-slate-200 text-slate-600 hover:text-[#089bab] hover:bg-slate-50 transition-all shadow-sm h-10 px-4">
+                        <Button variant="outline" size="sm" onClick={loadDashboard} className="rounded-xl border-slate-200 text-slate-600 hover:text-[#077580] hover:bg-slate-50 transition-all shadow-sm h-10 px-4">
                             <RefreshCw className="w-4 h-4 mr-2" /> Refresh
                         </Button>
                     </div>
@@ -1033,7 +1033,7 @@ const AdminDashboard = () => {
                                 <CardHeader className="pb-2">
                                     <div className="flex items-center justify-between">
                                         <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
-                                            <Building2 className="w-5 h-5 text-[#089bab]" />
+                                            <Building2 className="w-5 h-5 text-[#077580]" />
                                             {h.name}
                                         </CardTitle>
                                     </div>
@@ -1042,7 +1042,7 @@ const AdminDashboard = () => {
                                 <CardContent>
                                     <div className="grid grid-cols-3 gap-3 mb-4 mt-2">
                                         <div className="bg-white/50 border border-slate-200/50 rounded-xl p-3 text-center shadow-sm">
-                                            <p className="text-2xl font-bold text-[#089bab]">{h.doctorCount}</p>
+                                            <p className="text-2xl font-bold text-[#077580]">{h.doctorCount}</p>
                                             <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wide">Doctors</p>
                                         </div>
                                         <div className="bg-white/50 border border-slate-200/50 rounded-xl p-3 text-center shadow-sm">
@@ -1090,7 +1090,7 @@ const AdminDashboard = () => {
                             </CardTitle>
                             <Dialog open={showHospitalForm} onOpenChange={setShowHospitalForm}>
                                 <DialogTrigger asChild>
-                                    <Button size="sm" className="bg-gradient-to-r from-[#089bab] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white rounded-xl shadow-md">
+                                    <Button size="sm" className="bg-gradient-to-r from-[#077580] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white rounded-xl shadow-md">
                                         <Plus className="w-4 h-4 mr-1" /> Add Hospital
                                     </Button>
                                 </DialogTrigger>
@@ -1102,7 +1102,7 @@ const AdminDashboard = () => {
                                         <Input placeholder="Hospital Name *" value={hospName} onChange={e => setHospName(e.target.value)} />
                                         <Textarea placeholder="Address" value={hospAddress} onChange={e => setHospAddress(e.target.value)} />
                                         <Input placeholder="Email" type="email" value={hospEmail} onChange={e => setHospEmail(e.target.value)} />
-                                        <Button onClick={handleCreateHospital} disabled={savingHospital} className="w-full bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl">
+                                        <Button onClick={handleCreateHospital} disabled={savingHospital} className="w-full bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl">
                                             {savingHospital ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-1" />}
                                             Create Hospital
                                         </Button>
@@ -1138,7 +1138,7 @@ const AdminDashboard = () => {
                                             </TableCell>
                                             <TableCell className="text-center">
                                                 <Button variant="ghost" size="sm" onClick={() => openEditHospital(h)} className="h-8 w-8 p-0 hover:bg-teal-50">
-                                                    <Pencil className="w-3.5 h-3.5 text-[hsl(184,58%,44%)]" />
+                                                    <Pencil className="w-3.5 h-3.5 text-[hsl(185,90%,26%)]" />
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
@@ -1165,7 +1165,7 @@ const AdminDashboard = () => {
                                             <label className="text-xs text-slate-500 mb-1 block">Email</label>
                                             <Input type="email" value={editHospEmail} onChange={e => setEditHospEmail(e.target.value)} />
                                         </div>
-                                        <Button onClick={handleUpdateHospital} disabled={savingEditHosp} className="w-full bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl">
+                                        <Button onClick={handleUpdateHospital} disabled={savingEditHosp} className="w-full bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl">
                                             {savingEditHosp ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-1" />}
                                             Save Changes
                                         </Button>
@@ -1189,7 +1189,7 @@ const AdminDashboard = () => {
                             </CardTitle>
                             <div className="flex items-center gap-3 w-full sm:w-auto">
                                 <div className="relative flex-1 sm:flex-none">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                                     <Input
                                         placeholder="Search doctors..."
                                         value={searchTerm}
@@ -1199,7 +1199,7 @@ const AdminDashboard = () => {
                                 </div>
                                 <Dialog open={showDoctorForm} onOpenChange={setShowDoctorForm}>
                                     <DialogTrigger asChild>
-                                        <Button size="sm" className="h-10 bg-gradient-to-r from-[#089bab] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white rounded-xl shadow-md whitespace-nowrap">
+                                        <Button size="sm" className="h-10 bg-gradient-to-r from-[#077580] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white rounded-xl shadow-md whitespace-nowrap">
                                             <Plus className="w-4 h-4 mr-1" /> Add Doctor
                                         </Button>
                                     </DialogTrigger>
@@ -1231,19 +1231,19 @@ const AdminDashboard = () => {
                                             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
                                                 <div>
                                                     <label className="text-sm font-medium text-slate-700">Invite Permission</label>
-                                                    <p className="text-xs text-slate-400">Allow this doctor to invite new members</p>
+                                                    <p className="text-xs text-slate-500">Allow this doctor to invite new members</p>
                                                 </div>
                                                 <button
                                                     type="button"
                                                     onClick={() => setDocCanInvite(!docCanInvite)}
-                                                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${docCanInvite ? 'bg-[hsl(184,58%,44%)]' : 'bg-slate-300'
+                                                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${docCanInvite ? 'bg-[hsl(185,90%,26%)]' : 'bg-slate-300'
                                                         }`}
                                                 >
                                                     <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${docCanInvite ? 'translate-x-6' : 'translate-x-1'
                                                         }`} />
                                                 </button>
                                             </div>
-                                            <Button onClick={handleCreateDoctor} disabled={savingDoctor} className="w-full bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl">
+                                            <Button onClick={handleCreateDoctor} disabled={savingDoctor} className="w-full bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl">
                                                 {savingDoctor ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <UserCheck className="w-4 h-4 mr-1" />}
                                                 Create Doctor
                                             </Button>
@@ -1285,7 +1285,7 @@ const AdminDashboard = () => {
                                                             <Building2 className="w-3 h-3 mr-1" /> {d.institution.name}
                                                         </Badge>
                                                     ) : (
-                                                        <span className="text-xs text-slate-400">—</span>
+                                                        <span className="text-xs text-slate-500">—</span>
                                                     )}
                                                 </TableCell>
                                                 <TableCell className="text-center">
@@ -1305,16 +1305,16 @@ const AdminDashboard = () => {
                                                             <UserPlus className="w-3 h-3 mr-0.5" /> Yes
                                                         </Badge>
                                                     ) : (
-                                                        <span className="text-xs text-slate-400">—</span>
+                                                        <span className="text-xs text-slate-500">—</span>
                                                     )}
                                                 </TableCell>
                                                 <TableCell className="text-center">
                                                     <Button variant="ghost" size="sm" onClick={() => openEditDoctor(d)} className="h-8 w-8 p-0 hover:bg-teal-50">
-                                                        <Pencil className="w-3.5 h-3.5 text-[hsl(184,58%,44%)]" />
+                                                        <Pencil className="w-3.5 h-3.5 text-[hsl(185,90%,26%)]" />
                                                     </Button>
                                                 </TableCell>
                                                 <TableCell className="text-center">
-                                                    <Button variant="ghost" size="sm" onClick={() => handleDeleteDoctor(d)} className="h-8 w-8 p-0 hover:bg-red-50 text-red-500" title="Delete Doctor">
+                                                    <Button variant="ghost" size="sm" onClick={() => handleDeleteDoctor(d)} className="h-8 w-8 p-0 hover:bg-red-50 text-red-600" title="Delete Doctor">
                                                         <Trash2 className="w-3.5 h-3.5" />
                                                     </Button>
                                                 </TableCell>
@@ -1322,7 +1322,7 @@ const AdminDashboard = () => {
                                         ))}
                                         {filteredDoctors.length === 0 && (
                                             <TableRow>
-                                                <TableCell colSpan={7} className="text-center text-slate-400 py-8">
+                                                <TableCell colSpan={7} className="text-center text-slate-500 py-8">
                                                     No doctors found
                                                 </TableCell>
                                             </TableRow>
@@ -1376,19 +1376,19 @@ const AdminDashboard = () => {
                                         <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
                                             <div>
                                                 <label className="text-sm font-medium text-slate-700">Invite Permission</label>
-                                                <p className="text-xs text-slate-400">Allow this doctor to invite new members</p>
+                                                <p className="text-xs text-slate-500">Allow this doctor to invite new members</p>
                                             </div>
                                             <button
                                                 type="button"
                                                 onClick={() => setEditCanInvite(!editCanInvite)}
-                                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${editCanInvite ? 'bg-[hsl(184,58%,44%)]' : 'bg-slate-300'
+                                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${editCanInvite ? 'bg-[hsl(185,90%,26%)]' : 'bg-slate-300'
                                                     }`}
                                             >
                                                 <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${editCanInvite ? 'translate-x-6' : 'translate-x-1'
                                                     }`} />
                                             </button>
                                         </div>
-                                        <Button onClick={handleUpdateDoctor} disabled={savingEdit} className="w-full bg-[hsl(184,58%,44%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl">
+                                        <Button onClick={handleUpdateDoctor} disabled={savingEdit} className="w-full bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl">
                                             {savingEdit ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-1" />}
                                             Save Changes
                                         </Button>

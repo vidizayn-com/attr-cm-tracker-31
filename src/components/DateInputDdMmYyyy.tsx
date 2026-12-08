@@ -130,7 +130,7 @@ const DateInputDdMmYyyy: React.FC<DateInputDdMmYyyyProps> = ({
             }
           }
         }}
-        className={`absolute right-3 p-1 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+        className={`absolute right-3 p-1 text-slate-500 hover:text-slate-600 focus:outline-none transition-colors ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
         title="Open calendar"
         aria-label={ariaLabel ? `${ariaLabel}: open calendar` : "Open calendar"}
       >

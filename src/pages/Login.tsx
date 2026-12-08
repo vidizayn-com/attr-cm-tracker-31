@@ -80,7 +80,7 @@ const Login = () => {
                 <label className="block text-gray-700 font-semibold mb-3 text-sm sm:text-base">Email Address</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Mail className="w-4 h-4 text-gray-400" />
+                    <Mail className="w-4 h-4 text-gray-500" />
                   </div>
                   <Input
                     type="email"
@@ -97,7 +97,7 @@ const Login = () => {
               <Button
                 onClick={handleSendOtp}
                 disabled={isLoading}
-                className="w-full h-12 bg-gradient-to-r from-[#089bab] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all"
+                className="w-full h-12 bg-gradient-to-r from-[#077580] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all"
               >
                 {isLoading ? "Sending..." : "Send Verification Code"}
               </Button>
@@ -110,7 +110,7 @@ const Login = () => {
                 <label className="block text-gray-700 font-semibold mb-3 text-sm sm:text-base">Verification Code</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Lock className="w-4 h-4 text-gray-400" />
+                    <Lock className="w-4 h-4 text-gray-500" />
                   </div>
                   <Input
                     type="text"
@@ -126,7 +126,7 @@ const Login = () => {
                   <p className="text-xs text-gray-500 cursor-pointer hover:underline hover:text-gray-700" onClick={() => setStep('email')}>
                     ← Change email
                   </p>
-                  <p className="text-xs text-gray-500 cursor-pointer hover:underline hover:text-[#089bab]" onClick={handleSendOtp}>
+                  <p className="text-xs text-gray-500 cursor-pointer hover:underline hover:text-[#077580]" onClick={handleSendOtp}>
                     Resend code
                   </p>
                 </div>
@@ -135,7 +135,7 @@ const Login = () => {
               <Button
                 onClick={handleVerify}
                 disabled={isLoading}
-                className="w-full h-12 bg-gradient-to-r from-[#089bab] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all"
+                className="w-full h-12 bg-gradient-to-r from-[#077580] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all"
               >
                 {isLoading ? "Verifying..." : "Verify & Login"}
               </Button>
@@ -146,7 +146,7 @@ const Login = () => {
           <div className="text-center mt-6">
             <p className="text-gray-600 text-sm sm:text-base">
               Need assistance? Please contact{' '}
-              <a href="mailto:info@attrnavigator.com" className="text-[#089bab] hover:underline font-medium">
+              <a href="mailto:info@attrnavigator.com" className="text-[#077580] hover:underline font-medium">
                 info@attrnavigator.com
               </a>
             </p>

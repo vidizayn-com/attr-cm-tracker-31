@@ -40,9 +40,9 @@ const AdminLogin = () => {
             toast.success('Welcome, Admin!');
             navigate('/admin/dashboard', { replace: true });
         } catch (e: any) {
-            let errorMsg = e?.message || 'Giriş başarısız';
+            let errorMsg = e?.message || 'Login failed';
             if (!errorMsg || errorMsg.includes("Failed to fetch") || errorMsg.includes("TypeError")) {
-                errorMsg = "Sunucuya bağlanılamadı. Lütfen internet bağlantınızı ve sunucunun erişilebilirliğini kontrol edin.";
+                errorMsg = "Could not connect to the server. Check your internet connection and that the server is reachable.";
             }
             toast.error(errorMsg);
         } finally {
@@ -53,7 +53,7 @@ const AdminLogin = () => {
     return (
         <div className="min-h-screen bg-[#f4f9f9] relative overflow-hidden font-sans flex items-center justify-center p-4">
             {/* Ambient background */}
-            <div className="ambient-shape shape-1" style={{ top: '-10%', right: '-5%', background: '#089bab', width: '600px', height: '600px' }}></div>
+            <div className="ambient-shape shape-1" style={{ top: '-10%', right: '-5%', background: '#077580', width: '600px', height: '600px' }}></div>
             <div className="ambient-shape shape-2" style={{ bottom: '-10%', left: '-5%', background: '#6366f1', opacity: 0.15 }}></div>
 
             <div className="glass-card w-full max-w-md relative z-10 !p-8 shadow-2xl border-white/40 border">
@@ -74,12 +74,12 @@ const AdminLogin = () => {
                     <div>
                         <label className="block text-slate-600 font-medium mb-2 text-sm">Email Address</label>
                         <div className="relative">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                             <Input
                                 type="email"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-[#089bab] focus:ring-[#089bab]/20 transition-all font-medium"
+                                className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-[#077580] focus:ring-[#077580]/20 transition-all font-medium"
                                 placeholder="admin@attr.com"
                             />
                         </div>
@@ -88,13 +88,13 @@ const AdminLogin = () => {
                     <div>
                         <label className="block text-slate-600 font-medium mb-2 text-sm">Password</label>
                         <div className="relative">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                             <Input
                                 type="password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
-                                className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-[#089bab] focus:ring-[#089bab]/20 transition-all"
+                                className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-[#077580] focus:ring-[#077580]/20 transition-all"
                                 placeholder="••••••••"
                             />
                         </div>
@@ -103,7 +103,7 @@ const AdminLogin = () => {
                     <Button
                         onClick={handleLogin}
                         disabled={loading}
-                        className="w-full h-12 bg-gradient-to-r from-[#089bab] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white text-lg font-semibold rounded-xl shadow-md transition-all duration-200 hover:-translate-y-0.5"
+                        className="w-full h-12 bg-gradient-to-r from-[#077580] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white text-lg font-semibold rounded-xl shadow-md transition-all duration-200 hover:-translate-y-0.5"
                     >
                         {loading ? 'Authenticating...' : 'Secure SignIn'}
                     </Button>
@@ -111,7 +111,7 @@ const AdminLogin = () => {
 
                 {/* Footer */}
                 <div className="mt-8 text-center border-t border-slate-200/50 pt-4">
-                    <a href="/login" className="text-[#089bab] font-medium text-sm hover:text-teal-700 transition-colors inline-block hover:-translate-x-1 duration-200">
+                    <a href="/login" className="text-[#077580] font-medium text-sm hover:text-teal-700 transition-colors inline-block hover:-translate-x-1 duration-200">
                         ← Return to Doctor Login
                     </a>
                 </div>

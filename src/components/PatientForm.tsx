@@ -148,7 +148,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
-                First Name <span className="text-red-500">*</span>
+                First Name <span className="text-red-600">*</span>
               </label>
               <Input aria-label="First Name"
                 disabled={disabled}
@@ -160,7 +160,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
-                Last Name <span className="text-red-500">*</span>
+                Last Name <span className="text-red-600">*</span>
               </label>
               <Input aria-label="Last Name"
                 disabled={disabled}
@@ -175,7 +175,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
-                Gender <span className="text-red-500">*</span>
+                Gender <span className="text-red-600">*</span>
               </label>
               <select aria-label="Gender"
                 disabled={disabled}
@@ -191,9 +191,9 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base flex items-center justify-between">
-                <span>Date of Birth <span className="text-red-500">*</span></span>
+                <span>Date of Birth <span className="text-red-600">*</span></span>
                 {calculatedAge !== null && (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-cyan-100 text-[#089bab] border border-cyan-200">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-cyan-100 text-[#077580] border border-cyan-200">
                     Age: {calculatedAge}
                   </span>
                 )}
@@ -209,7 +209,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
-                Contact Number <span className="text-red-500">*</span>
+                Contact Number <span className="text-red-600">*</span>
               </label>
               <Input aria-label="Contact Number"
                 disabled={disabled}
@@ -279,7 +279,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
-                KVKK Consent At <span className="text-xs font-normal text-slate-400">(dd/mm/yyyy)</span>
+                KVKK Consent At <span className="text-xs font-normal text-slate-500">(dd/mm/yyyy)</span>
               </label>
               <DateInputDdMmYyyy aria-label="KVKK Consent At (dd/mm/yyyy)"
                 disabled={disabled}
@@ -292,7 +292,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
 
           <div>
             <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base">
-              Primary Cardiologist <span className="text-red-500">*</span>
+              Primary Cardiologist <span className="text-red-600">*</span>
             </label>
             <select aria-label="Primary Cardiologist"
               disabled={disabled}
@@ -333,7 +333,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <div className="space-y-4 p-4 bg-gray-50 rounded-xl border border-gray-100">
                 <div>
                   <label className="block text-gray-700 font-semibold mb-2 text-sm">
-                    Caregiver Name <span className="text-red-500">*</span>
+                    Caregiver Name <span className="text-red-600">*</span>
                   </label>
                   <Input aria-label="Caregiver Name"
                     disabled={disabled}
@@ -358,7 +358,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                 </div>
                 <div>
                   <label className="block text-gray-700 font-semibold mb-2 text-sm">
-                    Caregiver Phone <span className="text-red-500">*</span>
+                    Caregiver Phone <span className="text-red-600">*</span>
                   </label>
                   <Input aria-label="Caregiver Phone"
                     disabled={disabled}
@@ -651,7 +651,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             {clinical.geneticsAnomaly === 'ATTRv' && (
               <div className="md:col-span-2 xl:col-span-3">
                 <label className="block text-gray-700 font-semibold mb-1 text-sm">
-                  ATTRv basis (SUT 4.2.70) <span className="text-xs font-normal text-slate-400">— required for the first report</span>
+                  ATTRv basis (SUT 4.2.70) <span className="text-xs font-normal text-slate-500">— required for the first report</span>
                 </label>
                 <select aria-label="ATTRv basis (SUT 4.2.70) — required for the first report"
                   disabled={disabled}
@@ -724,7 +724,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 text-sm">
-                FLC kappa/lambda ratio <span className="text-xs font-normal text-slate-400">(optional)</span>
+                FLC kappa/lambda ratio <span className="text-xs font-normal text-slate-500">(optional)</span>
               </label>
               <Input aria-label="FLC kappa/lambda ratio (optional)"
                 disabled={disabled}
@@ -1020,7 +1020,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="flex items-center gap-1.5 text-gray-700 font-semibold mb-2 text-sm">
-                  Last Report Date <span className="text-xs font-normal text-slate-400">(dd/mm/yyyy)</span>
+                  Last Report Date <span className="text-xs font-normal text-slate-500">(dd/mm/yyyy)</span>
                   <FieldTooltip text="The date the most recently filed report covers. Updating this also marks the most recently passed treatment reminder as addressed — there is no separate action to acknowledge a treatment reminder." />
                 </label>
                 <DateInputDdMmYyyy aria-label="Last Report Date (dd/mm/yyyy)"
@@ -1034,7 +1034,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               </div>
               <div>
                 <label className="flex items-center gap-1.5 text-gray-700 font-semibold mb-2 text-sm">
-                  Next Renewal Date <span className="text-xs font-normal text-slate-400">(dd/mm/yyyy)</span> <span className="text-red-500">*</span>
+                  Next Renewal Date <span className="text-xs font-normal text-slate-500">(dd/mm/yyyy)</span> <span className="text-red-600">*</span>
                   <FieldTooltip text="Automatically set to Last Report Date + 3 calendar months. Drives the report renewal warnings shown on the dashboard and Report Tracker — adjust it manually only if the renewal date is genuinely different." />
                 </label>
                 <DateInputDdMmYyyy aria-label="Next Renewal Date (dd/mm/yyyy)"
@@ -1061,7 +1061,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="flex items-center gap-1.5 text-gray-700 font-semibold mb-2 text-sm">
-                  Patient Type <span className="text-red-500">*</span>
+                  Patient Type <span className="text-red-600">*</span>
                   <FieldTooltip text="New Patient or Continuing Patient — determines the treatment milestone schedule used to calculate treatment reminders." />
                 </label>
                 <select aria-label="Patient Type"
@@ -1078,7 +1078,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               </div>
               <div>
                 <label className="flex items-center gap-1.5 text-gray-700 font-semibold mb-2 text-sm">
-                  Treatment Start Date <span className="text-xs font-normal text-slate-400">(dd/mm/yyyy)</span> <span className="text-red-500">*</span>
+                  Treatment Start Date <span className="text-xs font-normal text-slate-500">(dd/mm/yyyy)</span> <span className="text-red-600">*</span>
                   <FieldTooltip text="The baseline date Current Treatment Month and all treatment reminders are calculated from." />
                 </label>
                 <DateInputDdMmYyyy aria-label="Treatment Start Date (dd/mm/yyyy)"
@@ -1096,7 +1096,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   Current Treatment Month:
                   <FieldTooltip text="Calculated automatically from Treatment Start Date. Not editable." />
                 </span>
-                <span className="text-sm font-bold text-[#089bab]">Month {currentTreatmentMonth}</span>
+                <span className="text-sm font-bold text-[#077580]">Month {currentTreatmentMonth}</span>
               </div>
             )}
           </CardContent>
@@ -1118,7 +1118,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
             <div>
               <label className="flex items-center gap-1.5 text-gray-700 font-semibold mb-2 text-sm">
                 Treatment Details
-                <span className="text-xs font-normal text-slate-400">(required before the report can be generated)</span>
+                <span className="text-xs font-normal text-slate-500">(required before the report can be generated)</span>
                 <FieldTooltip text="Free-text notes about the patient's treatment, included in the generated PDF report." />
               </label>
               <Textarea aria-label="Treatment Details (required before the report can be generated)"

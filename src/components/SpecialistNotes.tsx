@@ -180,7 +180,7 @@ export default function SpecialistNotes({ patientDocumentId, currentDoctorSpecia
         return (
             <Card className="rounded-2xl mt-6">
                 <CardContent className="flex items-center justify-center py-8">
-                    <Loader2 className="w-5 h-5 animate-spin mr-2 text-cyan-500" />
+                    <Loader2 className="w-5 h-5 animate-spin mr-2 text-cyan-700" />
                     <span className="text-slate-500">Loading specialist notes...</span>
                 </CardContent>
             </Card>
@@ -191,14 +191,14 @@ export default function SpecialistNotes({ patientDocumentId, currentDoctorSpecia
         <Card className="rounded-2xl mt-6">
             <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-cyan-600" />
+                    <FileText className="w-5 h-5 text-cyan-700" />
                     Specialist Notes & Attachments
                 </CardTitle>
                 <div className="flex items-center gap-2">
                     <Badge variant="secondary">{notes.length} note(s)</Badge>
                     <Button
                         size="sm"
-                        className="bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl"
+                        className="bg-cyan-700 hover:bg-cyan-800 text-white rounded-xl"
                         onClick={() => {
                             setEditingNoteId(null);
                             setFormTitle('');
@@ -259,7 +259,7 @@ export default function SpecialistNotes({ patientDocumentId, currentDoctorSpecia
                         <Button
                             onClick={handleSave}
                             disabled={saving}
-                            className="bg-green-600 hover:bg-green-700 text-white rounded-xl"
+                            className="bg-green-700 hover:bg-green-800 text-white rounded-xl"
                         >
                             {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                             {editingNoteId ? 'Update Note' : 'Save Note'}
@@ -269,7 +269,7 @@ export default function SpecialistNotes({ patientDocumentId, currentDoctorSpecia
 
                 {/* Notes list */}
                 {notes.length === 0 && !showForm ? (
-                    <div className="text-center text-slate-400 py-6">
+                    <div className="text-center text-slate-500 py-6">
                         <FileText className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                         <p className="text-sm">No specialist notes yet. Click &quot;+ Add Note&quot; to create one.</p>
                     </div>
@@ -346,8 +346,8 @@ export default function SpecialistNotes({ patientDocumentId, currentDoctorSpecia
                                                     >
                                                         <span>{getFileIcon(att.mime)}</span>
                                                         <span className="max-w-[120px] truncate">{att.name}</span>
-                                                        <span className="text-slate-400">({formatFileSize(att.size)})</span>
-                                                        <ExternalLink className="w-3 h-3 text-slate-400" />
+                                                        <span className="text-slate-500">({formatFileSize(att.size)})</span>
+                                                        <ExternalLink className="w-3 h-3 text-slate-500" />
                                                     </a>
                                                 ))}
                                             </div>
@@ -383,7 +383,7 @@ export default function SpecialistNotes({ patientDocumentId, currentDoctorSpecia
                                             )}
                                             Upload File
                                         </Button>
-                                        <span className="text-[10px] text-slate-400">
+                                        <span className="text-[10px] text-slate-500">
                                             PDF, Excel, Word, Image, Video
                                         </span>
                                     </div>

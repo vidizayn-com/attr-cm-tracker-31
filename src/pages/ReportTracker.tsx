@@ -16,7 +16,7 @@ import DateInputDdMmYyyy, { isoToDdMmYyyy } from '@/components/DateInputDdMmYyyy
 import { addMonths } from 'date-fns';
 
 import PatientForm, { DoctorOption } from '@/components/PatientForm';
-import { getDefaultPatientFormData, validatePatientFormData, PatientFormData, calculateReportPriority, PATIENT_TYPE_OPTIONS } from '@/lib/patientSchema';
+import { getDefaultPatientFormData, validatePatientFormData, PatientFormData, calculateReportPriority, PATIENT_TYPE_OPTIONS, reportDeadlineText, daysUntilReportDeadline } from '@/lib/patientSchema';
 import { REPORT_RENEWAL_PERIOD_MONTHS, getTreatmentFollowUpInfo, formatMilestoneDateIso, TAFAMIDIS_CONTINUATION_REVIEW_MONTH, TAFAMIDIS_CONTINUATION_WARNING } from '@/lib/treatmentSchedule';
 import { generateExcelTableFile } from '@/utils/excelExport';
 
@@ -150,7 +150,7 @@ const ReportTracker = () => {
         } : undefined,
       });
 
-      toast.success("Hasta rapor takibi için başarıyla eklendi!");
+      toast.success("Patient added to Report Tracker.");
       setIsAddModalOpen(false);
       setForm(getDefaultPatientFormData({ statu: "Follow Up" }));
 
@@ -170,7 +170,7 @@ const ReportTracker = () => {
       console.error(err);
       let errorMsg = err?.message || "";
       if (!errorMsg || errorMsg.includes("Failed to fetch") || errorMsg.includes("TypeError")) {
-        errorMsg = "Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edin.";
+        errorMsg = "Could not connect to the server. Check your internet connection.";
       }
       toast.error(errorMsg);
     } finally {
@@ -236,11 +236,12 @@ const ReportTracker = () => {
         patientName: `${p.firstName} ${p.lastName}`,
         reportType: 'Diagnosis Report',
         status,
-        assignedTo: p.primary_cardiologist?.fullName || 'Atanmamış (HATA)',
+        assignedTo: p.primary_cardiologist?.fullName || 'No cardiologist assigned',
         dueDate: p.reportDeadline ? isoToDdMmYyyy(p.reportDeadline) : 'Not Set',
         createdDate: p.lastReportDate ? isoToDdMmYyyy(p.lastReportDate) : (p.createdAt ? isoToDdMmYyyy(p.createdAt.split('T')[0]) : 'None'),
         priority,
         diffDays,
+        hasDeadline: daysUntilReportDeadline(p.reportDeadline) !== null,
         currentTreatmentMonth: treatmentInfo?.currentTreatmentMonth ?? null,
         nextTreatmentReminderDate: treatmentInfo ? isoToDdMmYyyy(formatMilestoneDateIso(treatmentInfo.nextTreatmentReminderDate)) : null,
         // Overdue refers to this PAST milestone, never to nextTreatmentReminderDate
@@ -449,7 +450,7 @@ const ReportTracker = () => {
   if (userLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="w-8 h-8 animate-spin text-[#089bab]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#077580]" />
       </div>
     );
   }
@@ -467,7 +468,7 @@ const ReportTracker = () => {
             <p className="text-slate-500 mt-1">Track upcoming and overdue patient diagnosis reports.</p>
           </div>
           <Button 
-            style={{ backgroundColor: '#29a8b6' }} 
+            style={{ backgroundColor: '#077580' }} 
             onClick={() => setIsAddModalOpen(true)}
             className="w-full sm:w-auto rounded-xl text-white font-semibold flex items-center gap-2 shadow-md hover:opacity-90"
           >
@@ -514,7 +515,7 @@ const ReportTracker = () => {
                     </div>
                     <div className="kpi-info">
                         <h4>Overdue</h4>
-                        <div className="value" style={{color: 'var(--danger)'}}>{stats.overdue}</div>
+                        <div className="value" style={{color: '#dc2626'}}>{stats.overdue}</div>
                     </div>
                 </div>
             </div>
@@ -530,7 +531,7 @@ const ReportTracker = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full h-11 pl-10 rounded-xl bg-white/50 border-gray-200 focus:bg-white transition-colors"
             />
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-500" />
           </div>
 
           <div className="flex flex-col sm:flex-row w-full lg:w-auto space-y-2 sm:space-y-0 sm:space-x-4">
@@ -558,10 +559,10 @@ const ReportTracker = () => {
             onValueChange={handleViewModeChange}
             className="bg-white/50 border border-gray-200 rounded-xl p-1"
           >
-            <ToggleGroupItem value="card" aria-label="Card View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#089bab] data-[state=on]:text-white">
+            <ToggleGroupItem value="card" aria-label="Card View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#077580] data-[state=on]:text-white">
               <LayoutGrid className="w-4 h-4" /> Card View
             </ToggleGroupItem>
-            <ToggleGroupItem value="list" aria-label="List View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#089bab] data-[state=on]:text-white">
+            <ToggleGroupItem value="list" aria-label="List View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#077580] data-[state=on]:text-white">
               <ListIcon className="w-4 h-4" /> List View
             </ToggleGroupItem>
           </ToggleGroup>
@@ -580,7 +581,7 @@ const ReportTracker = () => {
         {/* Reports */}
         {loading ? (
           <div className="flex justify-center items-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-cyan-600" />
+            <Loader2 className="w-8 h-8 animate-spin text-cyan-700" />
           </div>
         ) : filteredReports.length === 0 ? (
           <div className="text-center py-20 glass-card">
@@ -620,7 +621,7 @@ const ReportTracker = () => {
                       <TableCell className="whitespace-nowrap">{row.nextTreatmentReminder}</TableCell>
                       <TableCell className="whitespace-nowrap">
                         {row.treatmentStatus === NOT_SET ? (
-                          <span className="text-slate-400">{NOT_SET}</span>
+                          <span className="text-slate-500">{NOT_SET}</span>
                         ) : (
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                             row.treatmentStatus === 'Overdue' ? 'bg-red-100 text-red-700' :
@@ -661,7 +662,7 @@ const ReportTracker = () => {
                 <CardHeader className="pb-4">
                   <div className="flex justify-between items-start mb-2">
                     <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 flex items-center gap-2">
-                      <User className="w-5 h-5 text-cyan-600" />
+                      <User className="w-5 h-5 text-cyan-700" />
                       {report.patientName}
                     </CardTitle>
                     <div className="flex gap-2">
@@ -675,10 +676,15 @@ const ReportTracker = () => {
                   </div>
                   <div className="flex items-center gap-2 mt-2">
                     <h3 className="text-sm font-semibold text-slate-700">{report.reportType}</h3>
-                    {report.diffDays <= 20 && report.diffDays >= 0 && (
-                      <span className="flex items-center text-xs text-amber-600 font-medium bg-amber-50 px-2 py-1 rounded-md">
+                    {report.hasDeadline && report.diffDays <= 20 && report.diffDays >= 0 && (
+                      <span className="flex items-center text-xs text-amber-700 font-medium bg-amber-50 px-2 py-1 rounded-md">
                         <AlertTriangle className="w-3 h-3 mr-1" />
-                        Due in {report.diffDays} Days
+                        {reportDeadlineText(report.diffDays).label}
+                      </span>
+                    )}
+                    {!report.hasDeadline && (
+                      <span className="flex items-center text-xs text-amber-700 font-medium bg-amber-50 px-2 py-1 rounded-md">
+                        No deadline set
                       </span>
                     )}
                   </div>
@@ -702,7 +708,7 @@ const ReportTracker = () => {
                   </div>
                   
                   <div className="flex items-center text-sm text-gray-700 border-b border-gray-100 pb-2">
-                    <Calendar className="w-4 h-4 mr-2 text-gray-400" />
+                    <Calendar className="w-4 h-4 mr-2 text-gray-500" />
                     <span className="font-medium min-w-[100px]">Next Due:</span>
                     <span className={report.diffDays < 0 ? "text-red-600 font-semibold" : ""}>{report.dueDate}</span>
                   </div>
@@ -734,13 +740,13 @@ const ReportTracker = () => {
                           future date in the row underneath. */}
                       {report.treatmentReminderStatus === 'Overdue' && report.previousTreatmentReminderDate && (
                         <div className="flex items-center text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-2 py-1.5">
-                          <Clock className="w-3.5 h-3.5 mr-1.5 flex-shrink-0 text-red-500" />
+                          <Clock className="w-3.5 h-3.5 mr-1.5 flex-shrink-0 text-red-600" />
                           <span>Overdue since <span className="font-semibold">{report.previousTreatmentReminderDate}</span></span>
                         </div>
                       )}
 
                       <div className="flex items-center text-sm text-gray-700">
-                        <Clock className="w-4 h-4 mr-2 text-gray-400" />
+                        <Clock className="w-4 h-4 mr-2 text-gray-500" />
                         <span className="font-medium min-w-[160px]">
                           {report.treatmentReminderStatus === 'Overdue' ? 'Next Reminder (once addressed):' : 'Next Treatment Reminder:'}
                         </span>
@@ -752,7 +758,7 @@ const ReportTracker = () => {
                           avoid repeating a medical text block on every card. */}
                       {report.currentTreatmentMonth === TAFAMIDIS_CONTINUATION_REVIEW_MONTH && (
                         <div className="flex items-center text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-2 py-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5 mr-1.5 flex-shrink-0 text-red-500" />
+                          <AlertTriangle className="w-3.5 h-3.5 mr-1.5 flex-shrink-0 text-red-600" />
                           <span>{TAFAMIDIS_CONTINUATION_WARNING.title} — değerlendirme gerekli</span>
                         </div>
                       )}
@@ -763,7 +769,7 @@ const ReportTracker = () => {
                     <Button 
                       onClick={() => navigate(`/patients/${report.id}`)}
                       variant="outline"
-                      className="w-full bg-white hover:bg-cyan-50 text-gray-700 hover:text-cyan-700 border border-gray-200 rounded-xl"
+                      className="w-full bg-white hover:bg-cyan-50 text-gray-700 hover:text-cyan-800 border border-gray-200 rounded-xl"
                     >
                       Update Report in Patient Details →
                     </Button>
@@ -805,7 +811,7 @@ const ReportTracker = () => {
                 <Button
                   type="submit"
                   disabled={submittingAdd}
-                  style={{ backgroundColor: '#29a8b6' }}
+                  style={{ backgroundColor: '#077580' }}
                   className="rounded-xl text-white font-semibold flex items-center gap-2 hover:opacity-90 disabled:opacity-50"
                 >
                   {submittingAdd && <Loader2 className="w-4 h-4 animate-spin" />}

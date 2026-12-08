@@ -39,7 +39,7 @@ const ReportDetails = () => {
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="text-2xl sm:text-4xl font-bold" style={{ color: '#29a8b6' }}>
+          <h1 className="text-2xl sm:text-4xl font-bold" style={{ color: '#077580' }}>
             Report Details
           </h1>
         </div>
@@ -176,11 +176,11 @@ const ReportDetails = () => {
                       accept=".pdf,.doc,.docx,.jpg,.png"
                     />
                     <label htmlFor={`file-${report.key}`} className="cursor-pointer">
-                      <Upload className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+                      <Upload className="w-8 h-8 mx-auto mb-2 text-gray-500" />
                       <p className="text-sm text-gray-600">
                         {files[report.key as keyof typeof files]?.name || 'Click to upload file'}
                       </p>
-                      <p className="text-xs text-gray-400 mt-1">PDF, DOC, DOCX, JPG, PNG</p>
+                      <p className="text-xs text-gray-500 mt-1">PDF, DOC, DOCX, JPG, PNG</p>
                     </label>
                   </div>
                 </div>

@@ -83,7 +83,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
       <DialogContent className="sm:max-w-md bg-white rounded-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#089bab] to-[#06767f] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#077580] to-[#06767f] flex items-center justify-center">
               <UserPlus className="w-4 h-4 text-white" />
             </div>
             Invite New Member
@@ -98,7 +98,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
             {/* Full Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Full Name <span className="text-red-500">*</span>
+                Full Name <span className="text-red-600">*</span>
               </label>
               <Input
                 value={fullName}
@@ -111,10 +111,10 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
             {/* Email */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Email Address <span className="text-red-500">*</span>
+                Email Address <span className="text-red-600">*</span>
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <Input
                   type="email"
                   value={email}
@@ -128,7 +128,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
             {/* Specialty */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Specialty <span className="text-red-500">*</span>
+                Specialty <span className="text-red-600">*</span>
               </label>
               <Select value={specialty} onValueChange={setSpecialty}>
                 <SelectTrigger className="h-10 rounded-xl">
@@ -161,7 +161,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
               <Button
                 onClick={handleSend}
                 disabled={sending}
-                className="flex-1 h-10 rounded-xl bg-gradient-to-r from-[#089bab] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white shadow-lg shadow-cyan-100"
+                className="flex-1 h-10 rounded-xl bg-gradient-to-r from-[#077580] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white shadow-lg shadow-cyan-100"
               >
                 {sending ? (
                   <>
@@ -193,7 +193,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
                 href={previewUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm text-[#089bab] hover:underline mb-4"
+                className="inline-flex items-center gap-1.5 text-sm text-[#077580] hover:underline mb-4"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Preview Email (Dev)
@@ -210,7 +210,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
               </Button>
               <Button
                 onClick={resetForm}
-                className="flex-1 rounded-xl bg-gradient-to-r from-[#089bab] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white"
+                className="flex-1 rounded-xl bg-gradient-to-r from-[#077580] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white"
               >
                 Invite Another
               </Button>

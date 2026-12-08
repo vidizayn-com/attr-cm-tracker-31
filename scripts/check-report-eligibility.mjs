@@ -213,18 +213,18 @@ function expectMsg(raw, mustHave, mustNotHave) {
   ok ? pass++ : bad++;
   console.log(`${ok ? "OK  " : "FAIL"} ${raw.padEnd(40)} -> ${r.userMessage}`);
 }
-expectMsg("email cannot be empty", "boş olarak kaydedilemedi", "başka bir kayıt");
-expectMsg("email must be a valid email", "geçerli bir formatta değil", "başka bir kayıt");
-expectMsg("Another doctor already has this email address", "e-posta adresine sahip başka bir kayıt");
-expectMsg("A patient with this email already exists", "e-posta adresine sahip başka bir kayıt");
-expectMsg("Something already exists", "e-posta adresine sahip başka bir kayıt");
-expectMsg("Another doctor already has this phone number", "telefon numarasına sahip başka bir kayıt");
-expectMsg("contactNumber must be unique", "telefon numarasına sahip başka bir kayıt");
-expectMsg("This attribute must be unique", "Kaydetme işlemi sırasında bir hata oluştu", "başka bir kayıt");
-expectMsg("contactNumber is a required field", "Kaydetme işlemi sırasında bir hata oluştu", "başka bir kayıt");
-expectMsg("Failed to fetch", "iletişim hatası");
-expectMsg("Forbidden", "yetkiniz bulunmamaktadır");
-expectMsg("boom", "Kaydetme işlemi sırasında bir hata oluştu");
+expectMsg("email cannot be empty", "cannot be saved empty", "Another record");
+expectMsg("email must be a valid email", "not in a valid format", "Another record");
+expectMsg("Another doctor already has this email address", "already has this email address");
+expectMsg("A patient with this email already exists", "already has this email address");
+expectMsg("Something already exists", "already has this email address");
+expectMsg("Another doctor already has this phone number", "already has this phone number");
+expectMsg("contactNumber must be unique", "already has this phone number");
+expectMsg("This attribute must be unique", "An error occurred while saving", "Another record");
+expectMsg("contactNumber is a required field", "An error occurred while saving", "Another record");
+expectMsg("Failed to fetch", "communication error");
+expectMsg("Forbidden", "do not have permission");
+expectMsg("boom", "An error occurred while saving");
 const cardio = saveErr("Primary Cardiologist is required");
 expectEq("birincil kardiyolog eksik -> eksik alan listesi", cardio.missingFields && cardio.missingFields.length === 1 ? "evet" : "hayir", "evet");
 
@@ -245,7 +245,7 @@ function expectDoc(id, reportNo, cf, details, wantCodes) {
 expectDoc("ilk rapor: eko + tedavi notu tam", 1, echoFull, "tedavi notu", []);
 expectDoc("ilk rapor: eko yok", 1, {}, "tedavi notu", ["doc_echo"]);
 const partial = expectDoc("ilk rapor: eko kismen dolu", 1, { echoEfValue: "55", echoSddValue: "Grade I" }, "tedavi notu", ["doc_echo"]);
-expectEq("  mesajda yalniz eksik alanlar (PW, LA)", partial[0] && partial[0].message.includes("eksik: PW, LA.") ? "evet" : "hayir", "evet");
+expectEq("  mesajda yalniz eksik alanlar (PW, LA)", partial[0] && partial[0].message.includes("missing: PW, LA.") ? "evet" : "hayir", "evet");
 expectDoc("ilk rapor: tedavi notu yok", 1, echoFull, "", ["doc_treatment"]);
 expectDoc("ilk rapor: ikisi de yok", 1, {}, undefined, ["doc_echo", "doc_treatment"]);
 expectDoc("2. rapor: eko yok, not var -> sorun yok", 2, {}, "tedavi notu", []);

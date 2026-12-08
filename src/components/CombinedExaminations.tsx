@@ -86,7 +86,7 @@ const specialtyIcons: Record<string, React.ReactNode> = {
 const specialtyColors: Record<string, string> = {
     Cardiology: 'text-red-600 bg-red-50 border-red-200',
     Hematology: 'text-purple-600 bg-purple-50 border-purple-200',
-    NuclearMedicine: 'text-amber-600 bg-amber-50 border-amber-200',
+    NuclearMedicine: 'text-amber-700 bg-amber-50 border-amber-200',
     Genetics: 'text-green-600 bg-green-50 border-green-200',
 };
 
@@ -117,6 +117,78 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
     const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
     const [filterType, setFilterType] = useState<'all' | 'measurements' | 'notes'>('all');
     const [previewFile, setPreviewFile] = useState<NoteAttachment | null>(null);
+    // Files are fetched as blobs and shown from a local blob: URL. Opening the API URL directly failed on the
+    // test site: the API is another origin (the download name is ignored) and its security headers block PDFs.
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [previewError, setPreviewError] = useState<string | null>(null);
+
+    const fetchAttachmentBlob = async (att: NoteAttachment): Promise<Blob> => {
+        const url = /^https?:\/\//i.test(att.url) ? att.url : `${STRAPI_URL}${att.url}`;
+        const res = await fetch(url);
+        if (res.status === 404) throw new Error('The file could not be found on the server.');
+        if (!res.ok) throw new Error(`The file could not be loaded (HTTP ${res.status}).`);
+        return res.blob();
+    };
+
+    // Each preview gets a token; a slow earlier load must not replace the file the user opened later.
+    const previewToken = useRef(0);
+    const previewUrlRef = useRef<string | null>(null);
+    const setPreviewBlobUrl = (url: string | null) => {
+        if (previewUrlRef.current && previewUrlRef.current.startsWith('blob:')) URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = url;
+        setPreviewUrl(url);
+    };
+    useEffect(() => () => { if (previewUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(previewUrlRef.current); }, []);
+
+    const isVideoFile = (att: NoteAttachment) =>
+        !!(att.mime?.startsWith('video/') || ['.mp4', '.avi'].includes((att.ext || '').toLowerCase()));
+
+    const openPreview = async (att: NoteAttachment) => {
+        const token = ++previewToken.current;
+        setPreviewFile(att);
+        setPreviewBlobUrl(null);
+        setPreviewError(null);
+        // Videos can be very large: stream them from the server instead of loading them into memory.
+        if (isVideoFile(att)) {
+            setPreviewBlobUrl(/^https?:\/\//i.test(att.url) ? att.url : `${STRAPI_URL}${att.url}`);
+            return;
+        }
+        try {
+            const blob = await fetchAttachmentBlob(att);
+            const url = URL.createObjectURL(blob);
+            if (token !== previewToken.current) { URL.revokeObjectURL(url); return; }
+            setPreviewBlobUrl(url);
+        } catch (e: any) {
+            if (token === previewToken.current) setPreviewError(e?.message || 'The file could not be loaded.');
+        }
+    };
+
+    const closePreview = () => {
+        previewToken.current++;
+        setPreviewBlobUrl(null);
+        setPreviewError(null);
+        setPreviewFile(null);
+    };
+
+    const downloadAttachment = async (att: NoteAttachment) => {
+        try {
+            const blob = await fetchAttachmentBlob(att);
+            const href = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = href;
+            a.download = att.name || 'file';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(href), 10000);
+        } catch (e: any) {
+            toast.error(e?.message || 'The file could not be downloaded.');
+        }
+    };
+
+    const isPreviewableFile = (att: NoteAttachment) =>
+        !!(att.mime?.startsWith('image/') || att.mime?.startsWith('video/') || att.mime === 'application/pdf'
+            || ['.mp4', '.avi', '.pdf'].includes((att.ext || '').toLowerCase()));
 
     // Form state
     const [showForm, setShowForm] = useState(false);
@@ -333,7 +405,7 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                 <CardHeader>
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <CardTitle className="flex items-center gap-2">
-                        <ClipboardList className="w-5 h-5 text-cyan-600" />
+                        <ClipboardList className="w-5 h-5 text-cyan-700" />
                         Examinations & Specialist Notes
                     </CardTitle>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -363,7 +435,7 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
 
                         <Button
                             size="sm"
-                            className="bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl"
+                            className="bg-cyan-700 hover:bg-cyan-800 text-white rounded-xl"
                             onClick={() => { if (showForm) resetForm(); else setShowForm(true); }}
                         >
                             {showForm ? 'Cancel' : '+ Add Note / Files'}
@@ -398,16 +470,16 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                         {/* File upload area */}
                         <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 transition-colors hover:border-cyan-400 hover:bg-cyan-50/30">
                             <div className="flex items-center gap-3">
-                                <Upload className="w-5 h-5 text-slate-400" />
+                                <Upload className="w-5 h-5 text-slate-500" />
                                 <div className="flex-1">
                                     <button
                                         type="button"
                                         onClick={() => formFileInputRef.current?.click()}
-                                        className="text-sm font-medium text-cyan-600 hover:text-cyan-700 underline"
+                                        className="text-sm font-medium text-cyan-700 hover:text-cyan-800 underline"
                                     >
                                         Choose files
                                     </button>
-                                    <span className="text-xs text-slate-400 ml-2">
+                                    <span className="text-xs text-slate-500 ml-2">
                                         PDF, Word, Excel, XML, Image, Video
                                     </span>
                                 </div>
@@ -426,7 +498,7 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                                         <div key={idx} className="flex items-center gap-2 bg-white rounded-lg px-3 py-1.5 border border-slate-200">
                                             <span className="text-sm">{getFileIcon(f.type)}</span>
                                             <span className="text-sm text-slate-700 flex-1 truncate">{f.name}</span>
-                                            <span className="text-xs text-slate-400">{formatFileSize(f.size)}</span>
+                                            <span className="text-xs text-slate-500">{formatFileSize(f.size)}</span>
                                             <button
                                                 type="button"
                                                 onClick={() => removeFormFile(idx)}
@@ -455,7 +527,7 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                         <Button
                             onClick={handleSave}
                             disabled={saving}
-                            className="bg-green-600 hover:bg-green-700 text-white rounded-xl"
+                            className="bg-green-700 hover:bg-green-800 text-white rounded-xl"
                         >
                             {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                             {editingNoteId ? 'Update Note & Files' : 'Save Note & Files'}
@@ -466,14 +538,14 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                 {/* Loading */}
                 {loading && (
                     <div className="flex items-center justify-center py-6">
-                        <Loader2 className="w-5 h-5 animate-spin mr-2 text-cyan-500" />
+                        <Loader2 className="w-5 h-5 animate-spin mr-2 text-cyan-700" />
                         <span className="text-slate-500 text-sm">Loading...</span>
                     </div>
                 )}
 
                 {/* Empty state */}
                 {!loading && rows.length === 0 && !showForm && (
-                    <div className="text-center text-slate-400 py-8">
+                    <div className="text-center text-slate-500 py-8">
                         <ClipboardList className="w-10 h-10 mx-auto mb-3 text-slate-300" />
                         <p className="text-sm">No examinations or notes recorded yet.</p>
                     </div>
@@ -538,7 +610,7 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                                                 <td className="py-3 px-2">
                                                     <div className="flex items-center gap-1.5">
                                                         {!isNote && <FlaskConical className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />}
-                                                        {isNote && <FileText className="w-3.5 h-3.5 text-cyan-500 flex-shrink-0" />}
+                                                        {isNote && <FileText className="w-3.5 h-3.5 text-cyan-700 flex-shrink-0" />}
                                                         <span className="font-medium text-slate-800">{row.diagnosis}</span>
                                                         {isNote && row.status && (
                                                             <Badge
@@ -576,7 +648,7 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                                                     <div className="flex items-center gap-1.5 flex-wrap">
                                                         {row.attachments.map((att, idx) => {
                                                             if (idx > 1) return null;
-                                                            const isPreviewable = att.mime?.startsWith('image/') || att.mime?.startsWith('video/') || att.ext?.toLowerCase() === '.mp4' || att.ext?.toLowerCase() === '.avi';
+                                                            const isPreviewable = isPreviewableFile(att);
                                                             return (
                                                                 <Button
                                                                     key={att.id}
@@ -586,11 +658,11 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                                                                     title={isPreviewable ? `Preview ${att.name}` : `Download ${att.name}`}
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
-                                                                        if (isPreviewable) setPreviewFile(att);
-                                                                        else window.open(`${STRAPI_URL}${att.url}`, '_blank');
+                                                                        if (isPreviewable) openPreview(att);
+                                                                        else downloadAttachment(att);
                                                                     }}
                                                                 >
-                                                                    {isPreviewable ? <Eye className="w-3 h-3 mr-1.5 text-cyan-500" /> : <Download className="w-3 h-3 mr-1.5 text-slate-400" />}
+                                                                    {isPreviewable ? <Eye className="w-3 h-3 mr-1.5 text-cyan-700" /> : <Download className="w-3 h-3 mr-1.5 text-slate-500" />}
                                                                     <span className="max-w-[80px] truncate">{att.name}</span>
                                                                 </Button>
                                                             );
@@ -606,8 +678,8 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                                                         {isNote && (
                                                             <span className="ml-1 inline-block">
                                                                 {isExpanded
-                                                                    ? <ChevronUp className="w-4 h-4 text-slate-400 inline" />
-                                                                    : <ChevronDown className="w-4 h-4 text-slate-400 inline" />
+                                                                    ? <ChevronUp className="w-4 h-4 text-slate-500 inline" />
+                                                                    : <ChevronDown className="w-4 h-4 text-slate-500 inline" />
                                                                 }
                                                             </span>
                                                         )}
@@ -630,7 +702,7 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                                                                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                                                             {Object.entries(row.rawNote.findings).map(([key, val]) => (
                                                                                 <div key={key} className="bg-slate-50 rounded-lg px-3 py-2">
-                                                                                    <div className="text-[10px] text-slate-400 uppercase tracking-wider">{key}</div>
+                                                                                    <div className="text-[10px] text-slate-500 uppercase tracking-wider">{key}</div>
                                                                                     <div className="text-sm font-medium text-slate-800">{String(val)}</div>
                                                                                 </div>
                                                                             ))}
@@ -655,35 +727,32 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                                                                     </div>
                                                                     <div className="flex flex-col gap-2">
                                                                         {row.attachments.map((att) => {
-                                                                            const isPreviewable = att.mime?.startsWith('image/') || att.mime?.startsWith('video/') || att.ext?.toLowerCase() === '.mp4' || att.ext?.toLowerCase() === '.avi';
+                                                                            const isPreviewable = isPreviewableFile(att);
                                                                             return (
                                                                                 <div key={att.id} className="flex items-center justify-between bg-white border border-slate-200/60 rounded-lg p-2.5 text-xs shadow-sm hover:border-slate-300 transition-all">
                                                                                     <div className="flex items-center gap-2 overflow-hidden flex-1 mr-4">
                                                                                         <span>{getFileIcon(att.mime)}</span>
                                                                                         <span className="font-medium text-slate-700 truncate">{att.name}</span>
-                                                                                        <span className="text-slate-400 whitespace-nowrap">({formatFileSize(att.size)})</span>
+                                                                                        <span className="text-slate-500 whitespace-nowrap">({formatFileSize(att.size)})</span>
                                                                                     </div>
                                                                                     <div className="flex items-center gap-2 flex-shrink-0">
                                                                                         {isPreviewable && (
                                                                                             <Button 
                                                                                                 variant="ghost" 
                                                                                                 size="sm" 
-                                                                                                className="h-7 px-2.5 text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50 rounded-lg" 
-                                                                                                onClick={(e) => { e.stopPropagation(); setPreviewFile(att); }}
+                                                                                                className="h-7 px-2.5 text-cyan-700 hover:text-cyan-800 hover:bg-cyan-50 rounded-lg" 
+                                                                                                onClick={(e) => { e.stopPropagation(); openPreview(att); }}
                                                                                             >
                                                                                                 <Eye className="w-3.5 h-3.5 mr-1" /> Preview
                                                                                             </Button>
                                                                                         )}
-                                                                                        <a
-                                                                                            href={`${STRAPI_URL}${att.url}`}
-                                                                                            target="_blank"
-                                                                                            download={att.name}
-                                                                                            rel="noopener noreferrer"
+                                                                                        <button
+                                                                                            type="button"
                                                                                             className="flex items-center h-7 gap-1 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 rounded-lg transition-colors"
-                                                                                            onClick={(e) => e.stopPropagation()}
+                                                                                            onClick={(e) => { e.stopPropagation(); downloadAttachment(att); }}
                                                                                         >
                                                                                             <Download className="w-3.5 h-3.5 mr-1" /> Download
-                                                                                        </a>
+                                                                                        </button>
                                                                                     </div>
                                                                                 </div>
                                                                             );
@@ -718,7 +787,7 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
         </Card>
             
         {/* File Preview Dialog */}
-            <Dialog open={!!previewFile} onOpenChange={(open) => { if (!open) setPreviewFile(null); }}>
+            <Dialog open={!!previewFile} onOpenChange={(open) => { if (!open) closePreview(); }}>
                 <DialogContent className="sm:max-w-4xl w-[90vw] h-[85vh] flex flex-col p-4">
                     <DialogHeader className="mb-2 shrink-0">
                         <DialogTitle className="text-lg flex items-center gap-2">
@@ -727,34 +796,25 @@ export default function CombinedExaminations({ patientDocumentId, historyRows }:
                         </DialogTitle>
                     </DialogHeader>
                     <div className="flex-1 bg-slate-100/50 rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center relative shadow-inner">
-                        {previewFile?.mime?.startsWith('image/') ? (
-                            <img
-                                src={`${STRAPI_URL}${previewFile.url}`}
-                                alt={previewFile.name}
-                                className="max-w-full max-h-full object-contain"
-                            />
-                        ) : previewFile?.mime?.startsWith('video/') || previewFile?.ext?.toLowerCase() === '.mp4' || previewFile?.ext?.toLowerCase() === '.avi' ? (
-                            <video
-                                controls
-                                className="max-w-full max-h-full w-full outline-none"
-                                preload="metadata"
-                                src={`${STRAPI_URL}${previewFile.url}`}
-                            >
+                        {previewError ? (
+                            <div className="text-center text-slate-600 px-6">
+                                <FileText className="w-16 h-16 mx-auto mb-4 text-slate-300" />
+                                <p>{previewError}</p>
+                            </div>
+                        ) : !previewUrl ? (
+                            <p className="text-slate-500">Loading file…</p>
+                        ) : previewFile?.mime?.startsWith('image/') ? (
+                            <img src={previewUrl} alt={previewFile.name} className="max-w-full max-h-full object-contain" />
+                        ) : previewFile?.mime?.startsWith('video/') || ['.mp4', '.avi'].includes((previewFile?.ext || '').toLowerCase()) ? (
+                            <video controls className="max-w-full max-h-full w-full outline-none" preload="metadata" src={previewUrl}>
                                 Your browser does not support the video tag.
                             </video>
+                        ) : previewFile?.mime === 'application/pdf' || (previewFile?.ext || '').toLowerCase() === '.pdf' ? (
+                            <iframe src={previewUrl} title={previewFile?.name || 'PDF'} className="w-full h-full bg-white" />
                         ) : (
                             <div className="text-center text-slate-500">
                                 <FileText className="w-16 h-16 mx-auto mb-4 text-slate-300" />
                                 <p>Preview not available for this file type.</p>
-                                <a
-                                    href={`${STRAPI_URL}${previewFile?.url}`}
-                                    target="_blank"
-                                    download={previewFile?.name}
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-2 mt-4 text-cyan-600 hover:underline"
-                                >
-                                    <Download className="w-4 h-4" /> Download File Instead
-                                </a>
                             </div>
                         )}
                     </div>

@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ShieldAlert, Calendar, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { reportDeadlineText } from '@/lib/patientSchema';
 
 interface ReportReminderDialogProps {
     open: boolean;
@@ -47,8 +48,8 @@ const ReportReminderDialog: React.FC<ReportReminderDialogProps> = ({ open, onOpe
                             {notifications.map(n => (
                                 <div key={n.patientId} className="flex justify-between items-center bg-white p-2 rounded border border-gray-100">
                                     <span className="font-medium truncate mr-2">{n.fullName}</span>
-                                    <span className={`text-xs whitespace-nowrap ${n.isOverdue ? 'text-red-500 font-bold' : 'text-amber-600'}`}>
-                                        {n.isOverdue ? 'Overdue!' : `${n.daysLeft} days left`}
+                                    <span className={`text-xs whitespace-nowrap ${n.isOverdue ? 'text-red-600 font-bold' : 'text-amber-700'}`}>
+                                        {reportDeadlineText(n.daysLeft).label}
                                     </span>
                                 </div>
                             ))}
@@ -58,7 +59,7 @@ const ReportReminderDialog: React.FC<ReportReminderDialogProps> = ({ open, onOpe
                 
                 <DialogFooter className="mt-4 sm:justify-center flex-col gap-2">
                     <Button
-                        className="w-full bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl"
+                        className="w-full bg-cyan-700 hover:bg-cyan-800 text-white rounded-xl"
                         onClick={() => {
                             onOpenChange(false);
                             navigate('/report-tracker');

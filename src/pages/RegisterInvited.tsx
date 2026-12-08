@@ -197,7 +197,7 @@ const RegisterInvited = () => {
         <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl border border-white/60">
           {/* Header */}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-[#089bab] to-[#06767f] rounded-2xl mb-4 shadow-lg">
+            <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-[#077580] to-[#06767f] rounded-2xl mb-4 shadow-lg">
               <img
                 src="/lovable-uploads/32822704-12b5-48ad-90b7-701f244d2a02.png"
                 alt="ATTR Navigator Logo"
@@ -249,7 +249,7 @@ const RegisterInvited = () => {
                   </div>
                   <div>
                     <span className="text-gray-500 text-xs">Specialty</span>
-                    <p className="font-semibold text-[#089bab]">{specialtyDisplayName[info.specialty] || info.specialty}</p>
+                    <p className="font-semibold text-[#077580]">{specialtyDisplayName[info.specialty] || info.specialty}</p>
                   </div>
                   <div className="col-span-2">
                     <span className="text-gray-500 text-xs">Email</span>
@@ -263,10 +263,10 @@ const RegisterInvited = () => {
                 {/* Phone (required) */}
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">
-                    Phone Number <span className="text-red-500">*</span>
+                    Phone Number <span className="text-red-600">*</span>
                   </label>
                   <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                     <Input
                       type="tel"
                       value={formatPhone(phone)}
@@ -281,7 +281,7 @@ const RegisterInvited = () => {
                 {/* Hospital / Institution (required) */}
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">
-                    Hospital / Institution <span className="text-red-500">*</span>
+                    Hospital / Institution <span className="text-red-600">*</span>
                   </label>
                   <Select value={selectedHospitalId} onValueChange={setSelectedHospitalId}>
                     <SelectTrigger className="h-11 rounded-xl">
@@ -293,7 +293,7 @@ const RegisterInvited = () => {
                           {h.name}
                         </SelectItem>
                       ))}
-                      <SelectItem value="OTHER" className="font-semibold text-[#089bab]">
+                      <SelectItem value="OTHER" className="font-semibold text-[#077580]">
                         + Enter new hospital name...
                       </SelectItem>
                     </SelectContent>
@@ -304,10 +304,10 @@ const RegisterInvited = () => {
                 {selectedHospitalId === 'OTHER' && (
                   <div className="space-y-2">
                     <label className="block text-sm font-semibold text-gray-700 mb-1">
-                      New Hospital Name <span className="text-red-500">*</span>
+                      New Hospital Name <span className="text-red-600">*</span>
                     </label>
                     <div className="relative">
-                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                       <Input
                         type="text"
                         value={customHospitalName}
@@ -319,21 +319,21 @@ const RegisterInvited = () => {
 
                     {suggestedHospital && (
                       <div className="p-3 bg-cyan-50 border border-cyan-200 rounded-xl text-xs text-slate-700 flex flex-col gap-2">
-                        <div className="font-semibold text-[#089bab]">
-                          💡 Eşleşen Hastane Bulundu: "{suggestedHospital.name}"
+                        <div className="font-semibold text-[#077580]">
+                          💡 Matching hospital found: "{suggestedHospital.name}"
                         </div>
-                        <p>Tekrar duplicate hospital kaydı oluşturulmaması için mevcut hastaneyi seçebilirsiniz.</p>
+                        <p>To avoid a duplicate hospital record, you can select the existing hospital.</p>
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-8 border-cyan-300 text-[#089bab] hover:bg-cyan-100 rounded-lg text-xs font-semibold"
+                          className="h-8 border-cyan-300 text-[#077580] hover:bg-cyan-100 rounded-lg text-xs font-semibold"
                           onClick={() => {
                             setSelectedHospitalId(String(suggestedHospital.id));
                             setCustomHospitalName('');
                           }}
                         >
-                          "{suggestedHospital.name}" Seç ve Devam Et
+                          Select "{suggestedHospital.name}" and continue
                         </Button>
                       </div>
                     )}
@@ -356,7 +356,7 @@ const RegisterInvited = () => {
                 <Button
                   onClick={handleSubmit}
                   disabled={submitting}
-                  className="w-full h-12 bg-gradient-to-r from-[#089bab] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white text-base font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all duration-300"
+                  className="w-full h-12 bg-gradient-to-r from-[#077580] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white text-base font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all duration-300"
                 >
                   {submitting ? (
                     <>
@@ -379,16 +379,16 @@ const RegisterInvited = () => {
               </div>
 
               <div className="text-center mt-4">
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-gray-500">
                   Already registered?{' '}
-                  <a href="/login" className="text-[#089bab] hover:underline font-medium">Login here</a>
+                  <a href="/login" className="text-[#077580] hover:underline font-medium">Login here</a>
                 </p>
               </div>
             </>
           )}
 
           {/* Footer */}
-          <div className="text-center mt-6 text-xs text-gray-400">
+          <div className="text-center mt-6 text-xs text-gray-500">
             ©2025 Digital Cardiology Association. All rights reserved.
           </div>
         </div>

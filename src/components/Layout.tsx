@@ -30,6 +30,7 @@ import ConsentDialog from '@/components/ConsentDialog';
 import InviteDialog from '@/components/InviteDialog';
 import ReportReminderDialog from '@/components/ReportReminderDialog';
 import { strapiGet, strapiPost } from '@/lib/strapiClient';
+import { reportDeadlineText } from '@/lib/patientSchema';
 
 type DeadlineNotification = {
   patientId: number;
@@ -191,12 +192,12 @@ function AppSidebar() {
                       to={item.url}
                       className={`flex items-center gap-3 px-4 py-3 rounded-[12px] font-medium transition-all duration-300 ${isCollapsed ? 'justify-center px-2 text-sm' : 'text-[15px]'
                         } ${isActive
-                          ? 'text-[#056a75] bg-gradient-to-r from-[#089bab]/10 to-transparent border-l-[4px] border-[#089bab]'
+                          ? 'text-[#056a75] bg-gradient-to-r from-[#077580]/10 to-transparent border-l-[4px] border-[#077580]'
                           : 'text-slate-500 hover:bg-white/50 hover:text-[#056a75] hover:translate-x-1'
                         }`}
                       title={isCollapsed ? item.title : undefined}
                     >
-                      <item.icon className={`${isCollapsed ? 'w-5 h-5' : 'w-5 h-5'} flex-shrink-0 transition-all ${isActive ? 'stroke-[#089bab] text-[#089bab] opacity-100' : 'opacity-70 text-slate-500 hover:opacity-100 hover:stroke-[#089bab]'}`} />
+                      <item.icon className={`${isCollapsed ? 'w-5 h-5' : 'w-5 h-5'} flex-shrink-0 transition-all ${isActive ? 'stroke-[#077580] text-[#077580] opacity-100' : 'opacity-70 text-slate-500 hover:opacity-100 hover:stroke-[#077580]'}`} />
                       {!isCollapsed && <span className="truncate">{item.title}</span>}
                     </Link>
                   </SidebarMenuItem>
@@ -223,7 +224,7 @@ function AppSidebar() {
             {/* Notifications */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button aria-label="Notifications" className="relative text-slate-400 hover:text-slate-600 p-1 mr-1 flex-shrink-0 transition-colors">
+                <button aria-label="Notifications" className="relative text-slate-500 hover:text-slate-600 p-1 mr-1 flex-shrink-0 transition-colors">
                   <Bell className="w-4 h-4" />
                   {totalNotifications > 0 && (
                     <Badge
@@ -273,16 +274,14 @@ function AppSidebar() {
                           <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${n.isOverdue ? 'bg-red-500' : 'bg-amber-500'}`}></div>
                           <div className="flex-1 min-w-0">
                             <div className="font-medium text-sm truncate">{n.fullName}</div>
-                            <div className={`text-xs ${n.isOverdue ? 'text-red-600' : 'text-amber-600'}`}>
-                              {n.isOverdue
-                                ? `Report overdue by ${Math.abs(n.daysLeft)} day(s)`
-                                : `Report due in ${n.daysLeft} day(s)`}
+                            <div className={`text-xs ${n.isOverdue ? 'text-red-600' : 'text-amber-700'}`}>
+                              {`Report ${reportDeadlineText(n.daysLeft).label.toLowerCase()}`}
                             </div>
                             <div className="text-[10px] text-muted-foreground">
                               Deadline: {new Date(n.reportDeadline).toLocaleDateString('tr-TR')}
                             </div>
                           </div>
-                          <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 mt-1 ${n.isOverdue ? 'text-red-500' : 'text-amber-500'}`} />
+                          <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 mt-1 ${n.isOverdue ? 'text-red-600' : 'text-amber-500'}`} />
                         </div>
                       </DropdownMenuItem>
                     ))}
@@ -297,7 +296,7 @@ function AppSidebar() {
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button aria-label="User menu" className="text-slate-400 hover:text-slate-600 p-1 flex-shrink-0 transition-colors ml-auto mr-1">
+                <button aria-label="User menu" className="text-slate-500 hover:text-slate-600 p-1 flex-shrink-0 transition-colors ml-auto mr-1">
                   <User className="w-4 h-4" />
                 </button>
               </DropdownMenuTrigger>
@@ -337,7 +336,7 @@ function AppSidebar() {
             <div className="flex flex-col items-center space-y-1">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button aria-label="Notifications" className="relative text-slate-400 hover:text-slate-600 p-1 transition-colors">
+                  <button aria-label="Notifications" className="relative text-slate-500 hover:text-slate-600 p-1 transition-colors">
                     <Bell className="w-4 h-4" />
                     {totalNotifications > 0 && (
                       <Badge
@@ -386,7 +385,7 @@ function AppSidebar() {
                             <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${n.isOverdue ? 'bg-red-500' : 'bg-amber-500'}`}></div>
                             <div className="flex-1 min-w-0">
                               <div className="font-medium text-sm truncate">{n.fullName}</div>
-                              <div className={`text-xs ${n.isOverdue ? 'text-red-600' : 'text-amber-600'}`}>
+                              <div className={`text-xs ${n.isOverdue ? 'text-red-600' : 'text-amber-700'}`}>
                                 {n.isOverdue
                                   ? `Report overdue by ${Math.abs(n.daysLeft)} day(s)`
                                   : `Report due in ${n.daysLeft} day(s)`}
@@ -395,7 +394,7 @@ function AppSidebar() {
                                 Deadline: {new Date(n.reportDeadline).toLocaleDateString('tr-TR')}
                               </div>
                             </div>
-                            <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 mt-1 ${n.isOverdue ? 'text-red-500' : 'text-amber-500'}`} />
+                            <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 mt-1 ${n.isOverdue ? 'text-red-600' : 'text-amber-500'}`} />
                           </div>
                         </DropdownMenuItem>
                       ))}
@@ -410,7 +409,7 @@ function AppSidebar() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button aria-label="User menu" className="text-slate-400 hover:text-slate-600 p-1 transition-colors">
+                  <button aria-label="User menu" className="text-slate-500 hover:text-slate-600 p-1 transition-colors">
                     <User className="w-4 h-4" />
                   </button>
                 </DropdownMenuTrigger>

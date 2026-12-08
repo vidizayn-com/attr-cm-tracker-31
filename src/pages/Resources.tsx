@@ -146,7 +146,7 @@ const Resources = () => {
   return (
     <Layout>
       <div className="container mx-auto p-6">
-        <h1 className="text-4xl font-bold mb-8" style={{ color: '#29a8b6' }}>Resources</h1>
+        <h1 className="text-4xl font-bold mb-8" style={{ color: '#077580' }}>Resources</h1>
         
         <div className="bg-white/90 backdrop-blur-sm rounded-3xl p-8">
           <div className="mb-8">
@@ -158,7 +158,7 @@ const Resources = () => {
             {/* Search and Filter Controls */}
             <div className="flex flex-col gap-4 mb-6">
               <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-500" />
                 <Input
                   placeholder="Search articles, authors, or topics..."
                   value={searchTerm}
@@ -225,7 +225,7 @@ const Resources = () => {
           {/* Loading state */}
           {loading ? (
             <div className="flex flex-col items-center justify-center py-12 gap-2 text-gray-500">
-              <Loader2 className="w-8 h-8 animate-spin text-cyan-600" />
+              <Loader2 className="w-8 h-8 animate-spin text-cyan-700" />
               <span>Loading latest research articles...</span>
             </div>
           ) : (
@@ -279,7 +279,7 @@ const Resources = () => {
                           )}
                         </a>
                       ) : (
-                        <span className="text-gray-400 text-xs sm:text-sm font-medium">
+                        <span className="text-gray-500 text-xs sm:text-sm font-medium">
                           No Link Available
                         </span>
                       )}
@@ -291,7 +291,7 @@ const Resources = () => {
               {filteredArticles.length === 0 && (
                 <div className="text-center py-12">
                   <p className="text-gray-500 text-lg">No articles found matching your search criteria.</p>
-                  <p className="text-gray-400 text-sm mt-2">Try adjusting your search terms or filters.</p>
+                  <p className="text-gray-500 text-sm mt-2">Try adjusting your search terms or filters.</p>
                 </div>
               )}
             </>

@@ -218,9 +218,9 @@ export function hospitalizationWindow(firstReportDate: string | Date | null | un
 }
 
 export function reportLabel(n: number): string {
-  if (n === 1) return "1. rapor (ilk rapor)";
-  if (n === HOSPITALIZATION_CHECK_REPORT_NO) return `${n}. rapor (15. ay değerlendirmesi)`;
-  return `${n}. rapor`;
+  if (n === 1) return "Report 1 (first report)";
+  if (n === HOSPITALIZATION_CHECK_REPORT_NO) return `Report ${n} (month-15 review)`;
+  return `Report ${n}`;
 }
 
 // ── Rules ────────────────────────────────────────────────────────────────────────────────────────
@@ -234,22 +234,22 @@ export function evaluateReportEligibility(cf: ReportCriteriaInput, reportNo: num
   // Numeric criterion "value must be greater than min".
   const greaterThan = (code: string, label: string, raw: unknown, min: number, unit: string, need: string, hint?: string) => {
     const n = parseNum(raw);
-    if (n === null) return missing(code, `${label} girilmemiş.`);
+    if (n === null) return missing(code, `${label} not entered.`);
     if (!(n > min)) fail(code, `${label} ${txt(raw)}${unit ? " " + unit : ""}. ${need}${n < 4 && hint ? " " + hint : ""}`);
   };
 
   // ── Criteria shared by every report ───────────────────────────────────────────────────────────
-  greaterThan("gfr", "GFR", cf.gfr30Value, GFR_MIN, "", `GFR ${GFR_MIN}'dan büyük olmalıdır.`);
-  greaterThan("walk", "6 dk yürüme mesafesi", cf.walk6mDistance, WALK_MIN_M, "m", `${WALK_MIN_M} m'den fazla olmalıdır.`);
+  greaterThan("gfr", "GFR", cf.gfr30Value, GFR_MIN, "", `GFR must be above ${GFR_MIN}.`);
+  greaterThan("walk", "6-minute walk distance", cf.walk6mDistance, WALK_MIN_M, "m", `Must be above ${WALK_MIN_M} m.`);
 
   const nyha = normalizeNyha(cf.nyhaClass);
-  if (!nyha) missing("nyha", "NYHA sınıfı girilmemiş.");
-  else if (!NYHA_ALLOWED.includes(nyha)) fail("nyha", `NYHA sınıfı ${nyha}. NYHA I–III olmalıdır.`);
+  if (!nyha) missing("nyha", "NYHA class not entered.");
+  else if (!NYHA_ALLOWED.includes(nyha)) fail("nyha", `NYHA class ${nyha}. Must be NYHA I–III.`);
 
   if (!first) {
     const liver = normalizeYesNo(cf.severeLiverFailure);
-    if (liver === null) missing("liver", "Ciddi karaciğer yetmezliği bilgisi girilmemiş.");
-    else if (liver === "Yes") fail("liver", "Ciddi karaciğer yetmezliği gelişmiş. Gelişmemiş olmalıdır.");
+    if (liver === null) missing("liver", "Severe liver failure not entered.");
+    else if (liver === "Yes") fail("liver", "Severe liver failure present. Must be absent.");
   }
 
   // ── First report: diagnosis + drug-start criteria ─────────────────────────────────────────────
@@ -259,65 +259,65 @@ export function evaluateReportEligibility(cf: ReportCriteriaInput, reportNo: num
     const ntOk = nt !== null && nt > NT_PROBNP_MIN;
     const bnpOk = bnp !== null && bnp > BNP_MIN;
     if (nt === null && bnp === null) {
-      missing("ntprobnp", ALLOW_BNP_ALTERNATIVE ? "NT-proBNP (ya da BNP) girilmemiş." : "NT-proBNP girilmemiş.");
+      missing("ntprobnp", ALLOW_BNP_ALTERNATIVE ? "NT-proBNP (or BNP) not entered." : "NT-proBNP not entered.");
     } else if (!ntOk && !bnpOk) {
       const shown = [
         nt !== null ? `NT-proBNP ${txt(cf.ntProBnpValue)} pg/ml` : "",
         bnp !== null ? `BNP ${txt(cf.bnpValue)} pg/ml` : "",
       ].filter(Boolean).join(", ");
       const need = ALLOW_BNP_ALTERNATIVE
-        ? `NT-proBNP ${NT_PROBNP_MIN}'den büyük (ya da BNP ${BNP_MIN}'den büyük) olmalıdır.`
-        : `NT-proBNP ${NT_PROBNP_MIN}'den büyük olmalıdır.`;
+        ? `NT-proBNP must be above ${NT_PROBNP_MIN} (or BNP above ${BNP_MIN}).`
+        : `NT-proBNP must be above ${NT_PROBNP_MIN}.`;
       fail("ntprobnp", `${shown}. ${need}`);
     }
 
-    greaterThan("wall", "Duvar kalınlığı (Echo IVS)", cf.echoIvsValue, WALL_MIN_MM, "mm", `${WALL_MIN_MM} mm'den büyük olmalıdır.`,
-      "(Değer mm olarak girilmelidir; 1,3 cm = 13 mm.)");
+    greaterThan("wall", "Wall thickness (Echo IVS)", cf.echoIvsValue, WALL_MIN_MM, "mm", `Must be above ${WALL_MIN_MM} mm.`,
+      "(Enter the value in mm; 1.3 cm = 13 mm.)");
 
     const hf = normalizeYesNo(cf.hfTreatmentLastYear);
-    if (hf === null) missing("hf_year", "Son 1 yılda kalp yetersizliği tedavisi bilgisi girilmemiş.");
-    else if (hf === "No") fail("hf_year", "Son 1 yılda kalp yetersizliği (KY) tedavisi yok. En az bir kez KY tanısıyla ayaktan ya da yatarak tedavi alınmış olmalıdır.");
+    if (hf === null) missing("hf_year", "Heart failure treatment in the last year not entered.");
+    else if (hf === "No") fail("hf_year", "No heart failure (HF) treatment in the last year. At least one outpatient or inpatient treatment with an HF diagnosis is required.");
 
     const tx = normalizeYesNo(cf.liverOrHeartTransplant);
-    if (tx === null) missing("transplant", "Karaciğer ve/veya kalp nakli bilgisi girilmemiş.");
-    else if (tx === "Yes") fail("transplant", "Karaciğer ve/veya kalp nakli geçirilmiş. Nakil geçirilmemiş olmalıdır.");
+    if (tx === null) missing("transplant", "Liver and/or heart transplant not entered.");
+    else if (tx === "Yes") fail("transplant", "Liver and/or heart transplant done. The patient must not have had a transplant.");
 
-    greaterThan("mbmi", "Modifiye VKİ", cf.modifiedBmi, MBMI_MIN, "", `${MBMI_MIN}'den büyük olmalıdır.`);
+    greaterThan("mbmi", "Modified BMI", cf.modifiedBmi, MBMI_MIN, "", `Must be above ${MBMI_MIN}.`);
 
     const hem: [string, string, HemStatus][] = [
-      ["hem_serum", "Serum immünfiksasyon", normalizeHemStatus(cf.hemSerumImmunofixation)],
-      ["hem_urine", "İdrar immünfiksasyon", normalizeHemStatus(cf.hemUrineImmunofixation)],
-      ["hem_plasma", "Plazma kapiller protein elektroforezi", normalizeHemStatus(cf.hemPlasmaElectrophoresis)],
-      ["hem_flc", "Serbest hafif zincir analizi", effectiveFlcStatus(cf)],
+      ["hem_serum", "Serum immunofixation", normalizeHemStatus(cf.hemSerumImmunofixation)],
+      ["hem_urine", "Urine immunofixation", normalizeHemStatus(cf.hemUrineImmunofixation)],
+      ["hem_plasma", "Plasma capillary protein electrophoresis", normalizeHemStatus(cf.hemPlasmaElectrophoresis)],
+      ["hem_flc", "Free light chain analysis", effectiveFlcStatus(cf)],
     ];
     // SUT (1)(c): a positive result is acceptable when a hematology specialist excluded monoclonal gammopathy.
     // The exception covers abnormal results only; a test that was not done is still missing evidence.
     const excluded = normalizeYesNo(cf.hematologistExcluded) === "Yes";
     for (const [code, label, st] of hem) {
-      if (st === null) missing(code, `${label} sonucu girilmemiş.`);
-      else if (st === "Unknown") missing(code, `${label} sonucu tanınmıyor. Normal / Abnormal / Not Done seçiniz.`);
+      if (st === null) missing(code, `${label} result not entered.`);
+      else if (st === "Unknown") missing(code, `${label} result not recognised. Select Normal / Abnormal / Not Done.`);
       else if (st === "Abnormal" && !excluded) {
-        fail(code, `${label} anormal. Monoklonal gamapati dışlanamamaktadır. Hematoloji uzmanı dışladıysa Hematology Findings bölümündeki "Hematology specialist excluded monoclonal gammopathy" kutusunu işaretleyin.`);
-      } else if (st === "Not Done") fail(code, `${label} yapılmamış. Monoklonal gamapati dışlanamamaktadır.`);
+        fail(code, `${label} abnormal. Monoclonal gammopathy cannot be excluded. If a hematologist has excluded it, tick "Hematology specialist excluded monoclonal gammopathy" under Hematology Findings.`);
+      } else if (st === "Not Done") fail(code, `${label} not done. Monoclonal gammopathy cannot be excluded.`);
     }
 
     const grade = /grade\s*([0-3])/i.exec(txt(cf.nmBoneScintigraphyGrade));
-    if (!txt(cf.nmBoneScintigraphyGrade)) missing("scint", "Sintigrafi sonucu girilmemiş.");
-    else if (!grade) missing("scint", "Sintigrafi sonucu tanınmıyor. Grade 0–3 seçiniz.");
-    else if (Number(grade[1]) < 2) fail("scint", `Sintigrafi Grade ${grade[1]}. Grade 2 veya 3 tutulum gerekir.`);
+    if (!txt(cf.nmBoneScintigraphyGrade)) missing("scint", "Scintigraphy result not entered.");
+    else if (!grade) missing("scint", "Scintigraphy result not recognised. Select Grade 0–3.");
+    else if (Number(grade[1]) < 2) fail("scint", `Scintigraphy Grade ${grade[1]}. Grade 2 or 3 uptake is required.`);
 
     const gen = txt(cf.geneticsAnomaly).toLowerCase();
-    if (!gen) missing("genetics", "Genetik test sonucu girilmemiş.");
-    else if (gen === "pending") fail("genetics", "Genetik test sonucu bekleniyor. Sonuç girilmeden rapor çıkarılamaz.");
-    else if (!["attrwt", "attrv", "none"].includes(gen)) missing("genetics", "Genetik test sonucu tanınmıyor.");
+    if (!gen) missing("genetics", "Genetic test result not entered.");
+    else if (gen === "pending") fail("genetics", "Genetic test result pending. A report cannot be issued until the result is entered.");
+    else if (!["attrwt", "attrv", "none"].includes(gen)) missing("genetics", "Genetic test result not recognised.");
     else if (gen === "attrv") {
       // SUT (1)(c): a mutation alone is not enough — VUS needs a diagnostic biopsy finding,
       // pathogenic / likely pathogenic needs a supportive clinical finding.
       const basis = txt(cf.attrvBasis);
       if (!basis) {
-        missing("attrv_basis", "ATTRv için dayanak seçilmemiş. VUS ise hastalığı ispatlayan biyopsi bulgusu, patojenik / olası patojenik ise destekleyici klinik bulgu seçilmelidir.");
+        missing("attrv_basis", "No basis selected for ATTRv. Select a biopsy finding that proves the disease (VUS) or a supportive clinical finding (pathogenic / likely pathogenic).");
       } else if (!ATTRV_BASIS_OPTIONS.some((o) => o.value === basis)) {
-        missing("attrv_basis", "ATTRv dayanağı tanınmıyor. Listeden seçiniz.");
+        missing("attrv_basis", "ATTRv basis not recognised. Select one from the list.");
       }
     }
   }
@@ -325,12 +325,12 @@ export function evaluateReportEligibility(cf: ReportCriteriaInput, reportNo: num
   // ── 15th-month evaluation (business: 5th report) ───────────────────────────────────────────────
   if (no === HOSPITALIZATION_CHECK_REPORT_NO) {
     const hosp = normalizeYesNo(cf.hospitalizationLast6M);
-    if (hosp === null) missing("hosp", "Son 6 ayda (9.–15. ay arası) kalp yetersizliği nedeniyle hastaneye yatış bilgisi girilmemiş.");
-    else if (hosp === "Yes") fail("hosp", "Son 6 ayda (9.–15. ay arası) kalp yetersizliği nedeniyle hastaneye yatış var. Tedaviye devam kriterleri karşılanmıyor.");
+    if (hosp === null) missing("hosp", "Heart failure hospitalisation in the last 6 months (months 9–15) not entered.");
+    else if (hosp === "Yes") fail("hosp", "Heart failure hospitalisation in the last 6 months (months 9–15). Treatment continuation criteria not met.");
 
     const er = normalizeYesNo(cf.ivDiureticErLast6M);
-    if (er === null) missing("er", "Son 6 ayda (9.–15. ay arası) IV diüretik gerektiren acil servis başvurusu bilgisi girilmemiş.");
-    else if (er === "Yes") fail("er", "Son 6 ayda (9.–15. ay arası) IV diüretik gerektiren acil servis başvurusu var. Tedaviye devam kriterleri karşılanmıyor.");
+    if (er === null) missing("er", "ER visit requiring IV diuretics in the last 6 months (months 9–15) not entered.");
+    else if (er === "Yes") fail("er", "ER visit requiring IV diuretics in the last 6 months (months 9–15). Treatment continuation criteria not met.");
   }
 
   return { reportNo: no, eligible: issues.length === 0, issues };
@@ -359,12 +359,12 @@ export function evaluateReportDocumentData(cf: ReportDocumentInput, treatmentDet
     const echo: [string, unknown][] = [["EF", cf.echoEfValue], ["PW", cf.echoPwValue], ["LA", cf.echoLaValue], ["SDD", cf.echoSddValue]];
     const absent = echo.filter(([, v]) => !txt(v)).map(([name]) => name);
     if (absent.length > 0) {
-      issues.push({ code: "doc_echo", kind: "missing", message: `Ekokardiyografi bulguları eksik: ${absent.join(", ")}. İlk raporda eko bulgularının tamamı girilmelidir.` });
+      issues.push({ code: "doc_echo", kind: "missing", message: `Echocardiography findings missing: ${absent.join(", ")}. All echo findings are required for the first report.` });
     }
   }
 
   if (!txt(treatmentDetails)) {
-    issues.push({ code: "doc_treatment", kind: "missing", message: "Treatment Details (tedavi bilgisi) girilmemiş. Rapora yazıldığı için doldurulmalıdır." });
+    issues.push({ code: "doc_treatment", kind: "missing", message: "Treatment Details not entered. Required because it is printed on the report." });
   }
 
   return issues;
