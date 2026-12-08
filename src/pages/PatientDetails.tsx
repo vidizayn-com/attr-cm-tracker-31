@@ -120,15 +120,19 @@ function HemSelect({ value, disabled, onChange, 'aria-label': ariaLabel }: { val
   );
 }
 
+const CLEAR_VALUE = "__clear__";
+
 function YesNoSelect({ value, disabled, onChange, 'aria-label': ariaLabel }: { value?: string; disabled: boolean; onChange: (v: string) => void; 'aria-label'?: string }) {
   return (
-    <Select disabled={disabled} value={safeText(value) || undefined} onValueChange={onChange}>
+    // "Not recorded" clears the answer again (a saved Yes/No could not be emptied before).
+    <Select disabled={disabled} value={safeText(value) || ""} onValueChange={(v) => onChange(v === CLEAR_VALUE ? "" : v)}>
       <SelectTrigger className="w-full h-10 border-slate-200" aria-label={ariaLabel}>
         <SelectValue placeholder={disabled ? "Not recorded" : "Select"} />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="Yes">Yes</SelectItem>
         <SelectItem value="No">No</SelectItem>
+        {safeText(value) && <SelectItem value={CLEAR_VALUE}>Not recorded (clear)</SelectItem>}
       </SelectContent>
     </Select>
   );

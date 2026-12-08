@@ -530,7 +530,150 @@ const PatientForm: React.FC<PatientFormProps> = ({
         </CardContent>
       </Card>
 
-      {/* 3. Echocardiography Findings (Cardiology) */}
+      {/* 3. Red Flag Symptoms — right after Clinical Findings */}
+      <Card className="bg-card rounded-lg border border-border shadow-none">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <TriangleAlert className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+            <span>Red Flag Symptoms</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex items-start space-x-3 p-2">
+            <input aria-label="ECG Hypovoltage"
+              disabled={disabled}
+              type="checkbox"
+              checked={redFlags.ecgHypovoltage}
+              onChange={(e) => updateRedFlag('ecgHypovoltage', e.target.checked)}
+              className="w-5 h-5 flex-shrink-0 mt-1"
+            />
+            <span className="text-sm sm:text-base leading-relaxed">ECG Hypovoltage</span>
+          </div>
+
+          <div className="flex items-start space-x-3 p-2">
+            <input aria-label="Pericardial Effusion"
+              disabled={disabled}
+              type="checkbox"
+              checked={redFlags.pericardialEffusion}
+              onChange={(e) => updateRedFlag('pericardialEffusion', e.target.checked)}
+              className="w-5 h-5 flex-shrink-0 mt-1"
+            />
+            <span className="text-sm sm:text-base leading-relaxed">Pericardial Effusion</span>
+          </div>
+
+          <div className="flex items-start space-x-3 p-2">
+            <input aria-label="Biatrial Dilation"
+              disabled={disabled}
+              type="checkbox"
+              checked={redFlags.biatrialDilation}
+              onChange={(e) => updateRedFlag('biatrialDilation', e.target.checked)}
+              className="w-5 h-5 flex-shrink-0 mt-1"
+            />
+            <span className="text-sm sm:text-base leading-relaxed">Biatrial Dilation</span>
+          </div>
+
+          <div className="flex items-start space-x-3 p-2">
+            <input aria-label="Thickening of the Interatrial Septum and Valves"
+              disabled={disabled}
+              type="checkbox"
+              checked={redFlags.thickeningInteratrialSeptum}
+              onChange={(e) => updateRedFlag('thickeningInteratrialSeptum', e.target.checked)}
+              className="w-5 h-5 flex-shrink-0 mt-1"
+            />
+            <span className="text-sm sm:text-base leading-relaxed">
+              Thickening of the Interatrial Septum and Valves
+            </span>
+          </div>
+
+          <div className="flex items-start space-x-3 p-2">
+            <input aria-label="5-5-5 Finding"
+              disabled={disabled}
+              type="checkbox"
+              checked={redFlags.fiveFiveFiveFinding}
+              onChange={(e) => updateRedFlag('fiveFiveFiveFinding', e.target.checked)}
+              className="w-5 h-5 flex-shrink-0 mt-1"
+            />
+            <span className="text-sm sm:text-base leading-relaxed">5-5-5 Finding</span>
+          </div>
+
+          <div className="flex items-start space-x-3 p-2">
+            <input aria-label="Diastolic Dysfunction with Increased Left Ventricular Filling Pressure"
+              disabled={disabled}
+              type="checkbox"
+              checked={redFlags.diastolicDysfunction}
+              onChange={(e) => updateRedFlag('diastolicDysfunction', e.target.checked)}
+              className="w-5 h-5 flex-shrink-0 mt-1"
+            />
+            <span className="text-sm sm:text-base leading-relaxed">
+              Diastolic Dysfunction with Increased Left Ventricular Filling Pressure
+            </span>
+          </div>
+
+          <div className="flex items-start space-x-3 p-2">
+            <input aria-label="Intolerance to Standard Heart Failure Treatment"
+              disabled={disabled}
+              type="checkbox"
+              checked={redFlags.intoleranceHeartFailure}
+              onChange={(e) => updateRedFlag('intoleranceHeartFailure', e.target.checked)}
+              className="w-5 h-5 flex-shrink-0 mt-1"
+            />
+            <span className="text-sm sm:text-base leading-relaxed">
+              Intolerance to Standard Heart Failure Treatment
+            </span>
+          </div>
+
+          <div className="flex items-start space-x-3 p-2">
+            <input aria-label="Spontaneous Resolution of Hypertension"
+              disabled={disabled}
+              type="checkbox"
+              checked={redFlags.spontaneousResolutionHypertension}
+              onChange={(e) => updateRedFlag('spontaneousResolutionHypertension', e.target.checked)}
+              className="w-5 h-5 flex-shrink-0 mt-1"
+            />
+            <span className="text-sm sm:text-base leading-relaxed">
+              Spontaneous Resolution of Hypertension
+            </span>
+          </div>
+
+          <div className="flex items-start space-x-3 p-2">
+            <input aria-label="TAVI / Aortic Stenosis"
+              disabled={disabled}
+              type="checkbox"
+              checked={redFlags.taviAorticStenosis}
+              onChange={(e) => updateRedFlag('taviAorticStenosis', e.target.checked)}
+              className="w-5 h-5 flex-shrink-0 mt-1"
+            />
+            <span className="text-sm sm:text-base leading-relaxed">TAVI / Aortic Stenosis</span>
+          </div>
+
+          <div className="p-2">
+            <div className="flex items-start space-x-3 mb-3">
+              <input
+                disabled={disabled}
+                type="checkbox"
+                checked={redFlags.other}
+                aria-label="Other / Doctor's Comment"
+                onChange={(e) => updateRedFlag('other', e.target.checked)}
+                className="w-5 h-5 flex-shrink-0 mt-0.5"
+              />
+              <div className="flex-1">
+                <span className="text-sm sm:text-base font-medium">Other / Doctor's Comment</span>
+                <Textarea
+                  disabled={disabled}
+                  value={redFlags.otherValue}
+                  onChange={(e) => updateRedFlag('otherValue', e.target.value)}
+                  placeholder="Enter additional symptoms or doctor's comments"
+                  aria-label="Other / Doctor's Comment notes"
+                  className="mt-2 min-h-32 resize-none w-full rounded-xl"
+                  rows={6}
+                />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 4. Echocardiography Findings (Cardiology) */}
       <Card className="bg-card rounded-lg border border-border shadow-none">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -603,7 +746,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
         </CardContent>
       </Card>
 
-      {/* 4. Additional Specialty Findings */}
+      {/* 5. Additional Specialty Findings */}
       <Card className="bg-card rounded-lg border border-border shadow-none">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -767,7 +910,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
         </CardContent>
       </Card>
 
-      {/* 4b. Report Criteria (SUT 4.2.70) — the values the PDF report is checked against */}
+      {/* 5b. Report Criteria (SUT 4.2.70) — the values the PDF report is checked against */}
       <Card className="bg-card rounded-lg border border-border shadow-none">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -858,149 +1001,6 @@ const PatientForm: React.FC<PatientFormProps> = ({
                 value={clinical.ivDiureticErLast6M}
                 onChange={(v) => updateClinicalFindings({ ivDiureticErLast6M: v })}
               />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 5. Red Flag Symptoms */}
-      <Card className="bg-card rounded-lg border border-border shadow-none">
-        <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
-            <TriangleAlert className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
-            <span>Red Flag Symptoms</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-start space-x-3 p-2">
-            <input aria-label="ECG Hypovoltage"
-              disabled={disabled}
-              type="checkbox"
-              checked={redFlags.ecgHypovoltage}
-              onChange={(e) => updateRedFlag('ecgHypovoltage', e.target.checked)}
-              className="w-5 h-5 flex-shrink-0 mt-1"
-            />
-            <span className="text-sm sm:text-base leading-relaxed">ECG Hypovoltage</span>
-          </div>
-
-          <div className="flex items-start space-x-3 p-2">
-            <input aria-label="Pericardial Effusion"
-              disabled={disabled}
-              type="checkbox"
-              checked={redFlags.pericardialEffusion}
-              onChange={(e) => updateRedFlag('pericardialEffusion', e.target.checked)}
-              className="w-5 h-5 flex-shrink-0 mt-1"
-            />
-            <span className="text-sm sm:text-base leading-relaxed">Pericardial Effusion</span>
-          </div>
-
-          <div className="flex items-start space-x-3 p-2">
-            <input aria-label="Biatrial Dilation"
-              disabled={disabled}
-              type="checkbox"
-              checked={redFlags.biatrialDilation}
-              onChange={(e) => updateRedFlag('biatrialDilation', e.target.checked)}
-              className="w-5 h-5 flex-shrink-0 mt-1"
-            />
-            <span className="text-sm sm:text-base leading-relaxed">Biatrial Dilation</span>
-          </div>
-
-          <div className="flex items-start space-x-3 p-2">
-            <input aria-label="Thickening of the Interatrial Septum and Valves"
-              disabled={disabled}
-              type="checkbox"
-              checked={redFlags.thickeningInteratrialSeptum}
-              onChange={(e) => updateRedFlag('thickeningInteratrialSeptum', e.target.checked)}
-              className="w-5 h-5 flex-shrink-0 mt-1"
-            />
-            <span className="text-sm sm:text-base leading-relaxed">
-              Thickening of the Interatrial Septum and Valves
-            </span>
-          </div>
-
-          <div className="flex items-start space-x-3 p-2">
-            <input aria-label="5-5-5 Finding"
-              disabled={disabled}
-              type="checkbox"
-              checked={redFlags.fiveFiveFiveFinding}
-              onChange={(e) => updateRedFlag('fiveFiveFiveFinding', e.target.checked)}
-              className="w-5 h-5 flex-shrink-0 mt-1"
-            />
-            <span className="text-sm sm:text-base leading-relaxed">5-5-5 Finding</span>
-          </div>
-
-          <div className="flex items-start space-x-3 p-2">
-            <input aria-label="Diastolic Dysfunction with Increased Left Ventricular Filling Pressure"
-              disabled={disabled}
-              type="checkbox"
-              checked={redFlags.diastolicDysfunction}
-              onChange={(e) => updateRedFlag('diastolicDysfunction', e.target.checked)}
-              className="w-5 h-5 flex-shrink-0 mt-1"
-            />
-            <span className="text-sm sm:text-base leading-relaxed">
-              Diastolic Dysfunction with Increased Left Ventricular Filling Pressure
-            </span>
-          </div>
-
-          <div className="flex items-start space-x-3 p-2">
-            <input aria-label="Intolerance to Standard Heart Failure Treatment"
-              disabled={disabled}
-              type="checkbox"
-              checked={redFlags.intoleranceHeartFailure}
-              onChange={(e) => updateRedFlag('intoleranceHeartFailure', e.target.checked)}
-              className="w-5 h-5 flex-shrink-0 mt-1"
-            />
-            <span className="text-sm sm:text-base leading-relaxed">
-              Intolerance to Standard Heart Failure Treatment
-            </span>
-          </div>
-
-          <div className="flex items-start space-x-3 p-2">
-            <input aria-label="Spontaneous Resolution of Hypertension"
-              disabled={disabled}
-              type="checkbox"
-              checked={redFlags.spontaneousResolutionHypertension}
-              onChange={(e) => updateRedFlag('spontaneousResolutionHypertension', e.target.checked)}
-              className="w-5 h-5 flex-shrink-0 mt-1"
-            />
-            <span className="text-sm sm:text-base leading-relaxed">
-              Spontaneous Resolution of Hypertension
-            </span>
-          </div>
-
-          <div className="flex items-start space-x-3 p-2">
-            <input aria-label="TAVI / Aortic Stenosis"
-              disabled={disabled}
-              type="checkbox"
-              checked={redFlags.taviAorticStenosis}
-              onChange={(e) => updateRedFlag('taviAorticStenosis', e.target.checked)}
-              className="w-5 h-5 flex-shrink-0 mt-1"
-            />
-            <span className="text-sm sm:text-base leading-relaxed">TAVI / Aortic Stenosis</span>
-          </div>
-
-          <div className="p-2">
-            <div className="flex items-start space-x-3 mb-3">
-              <input
-                disabled={disabled}
-                type="checkbox"
-                checked={redFlags.other}
-                aria-label="Other / Doctor's Comment"
-                onChange={(e) => updateRedFlag('other', e.target.checked)}
-                className="w-5 h-5 flex-shrink-0 mt-0.5"
-              />
-              <div className="flex-1">
-                <span className="text-sm sm:text-base font-medium">Other / Doctor's Comment</span>
-                <Textarea
-                  disabled={disabled}
-                  value={redFlags.otherValue}
-                  onChange={(e) => updateRedFlag('otherValue', e.target.value)}
-                  placeholder="Enter additional symptoms or doctor's comments"
-                  aria-label="Other / Doctor's Comment notes"
-                  className="mt-2 min-h-32 resize-none w-full rounded-xl"
-                  rows={6}
-                />
-              </div>
             </div>
           </div>
         </CardContent>
