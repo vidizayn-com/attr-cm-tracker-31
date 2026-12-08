@@ -48,14 +48,14 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
 
   // ── 1. Top Header Banner ──
   // Brand Header Line
-  doc.setFillColor(8, 155, 171); // #089bab
+  doc.setFillColor(170, 34, 48); // #aa2230 (logo red, matches the UI accent)
   doc.rect(0, 0, pageWidth, 6, "F");
 
   // Title Box
   currentY = 16;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  doc.setTextColor(5, 106, 117); // #056a75
+  doc.setTextColor(130, 32, 43); // #82202b
   doc.text("PATIENT DIAGNOSIS REPORT", leftMargin, currentY);
 
   doc.setFont("helvetica", "normal");
@@ -66,7 +66,7 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
 
   currentY += 4;
   doc.setFontSize(9);
-  doc.setTextColor(8, 155, 171);
+  doc.setTextColor(170, 34, 48);
   doc.text("ATTR Navigator • Clinical Medical Summary", leftMargin, currentY);
 
   currentY += 6;
@@ -94,7 +94,7 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.setTextColor(5, 106, 117);
+  doc.setTextColor(130, 32, 43);
   doc.text("PATIENT INFORMATION", leftMargin + 4, currentY + 5.5);
 
   // Divider under card title
@@ -162,12 +162,12 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
     doc.rect(leftMargin, currentY, contentWidth, 7, "F");
 
     // Left brand indicator bar
-    doc.setFillColor(8, 155, 171);
+    doc.setFillColor(170, 34, 48);
     doc.rect(leftMargin, currentY, 3, 7, "F");
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
-    doc.setTextColor(5, 106, 117);
+    doc.setTextColor(130, 32, 43);
     doc.text(titleText, leftMargin + 6, currentY + 5);
 
     currentY += 10;
@@ -226,7 +226,7 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
   clinicalItems.forEach((item) => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.setTextColor(8, 155, 171);
+    doc.setTextColor(170, 34, 48);
     doc.text("•", leftMargin + 4, itemY);
 
     doc.setTextColor(30, 41, 59);
@@ -263,7 +263,7 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
     criteriaItems.forEach((item) => {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
-      doc.setTextColor(8, 155, 171);
+      doc.setTextColor(170, 34, 48);
       doc.text("•", leftMargin + 4, criteriaY);
 
       doc.setTextColor(30, 41, 59);
@@ -298,7 +298,7 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
   const colFindingWidth = 80;
   const colResultWidth = echoTableWidth - colFindingWidth;
 
-  doc.setFillColor(8, 155, 171);
+  doc.setFillColor(170, 34, 48);
   doc.rect(echoTableX, currentY, echoTableWidth, 6, "F");
 
   doc.setFont("helvetica", "bold");
@@ -386,7 +386,7 @@ export function generatePatientDiagnosisPdf(patient: PatientPdfData) {
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
-    doc.setTextColor(8, 155, 171);
+    doc.setTextColor(170, 34, 48);
     doc.text(spec.discipline, leftMargin, currentY);
 
     currentY += 3.5;
