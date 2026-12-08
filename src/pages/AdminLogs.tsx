@@ -234,13 +234,13 @@ const AdminLogs = () => {
 
   if (!authHeader) {
     return (
-      <div className="min-h-screen bg-[#f4f9f9] relative overflow-hidden font-sans flex items-center justify-center p-4">
-        <div className="ambient-shape shape-1" style={{ top: '-10%', right: '-5%', background: '#077580', width: '600px', height: '600px' }}></div>
-        <div className="ambient-shape shape-2" style={{ bottom: '-10%', left: '-5%', background: '#6366f1', opacity: 0.15 }}></div>
+      <div className="min-h-screen bg-[hsl(var(--background))] relative overflow-hidden font-sans flex items-center justify-center p-4">
+        <div className="ambient-shape shape-1" style={{ top: '-10%', right: '-5%', background: 'hsl(var(--primary))', width: '600px', height: '600px' }}></div>
+        <div className="ambient-shape shape-2" style={{ bottom: '-10%', left: '-5%', background: 'hsl(240 5% 26%)', opacity: 0.15 }}></div>
 
         <div className="glass-card w-full max-w-md relative z-10 !p-8 shadow-2xl border-white/40 border">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-2xl bg-gradient-to-br from-[#077580] to-teal-600 text-white shadow-md mx-auto">
+            <div className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-2xl bg-gradient-to-br from-primary to-teal-600 text-white shadow-md mx-auto">
               <ClipboardList className="w-8 h-8" />
             </div>
             <h1 className="text-[1.6rem] font-bold text-slate-800 mb-2 leading-tight">Activity Monitor</h1>
@@ -255,7 +255,7 @@ const AdminLogs = () => {
                 <Input
                   value={guardUser}
                   onChange={(e) => setGuardUser(e.target.value)}
-                  className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-[#077580] focus:ring-[#077580]/20 transition-all font-medium"
+                  className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-primary focus:ring-primary/20 transition-all font-medium"
                   placeholder="Username"
                   autoFocus
                 />
@@ -270,7 +270,7 @@ const AdminLogs = () => {
                   value={guardPass}
                   onChange={(e) => setGuardPass(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleUnlock()}
-                  className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-[#077580] focus:ring-[#077580]/20 transition-all"
+                  className="pl-10 h-12 bg-white/70 border-slate-200/60 text-slate-800 placeholder:text-slate-400 rounded-xl focus:border-primary focus:ring-primary/20 transition-all"
                   placeholder="••••••••"
                 />
               </div>
@@ -279,7 +279,7 @@ const AdminLogs = () => {
             <Button
               onClick={handleUnlock}
               disabled={checkingGuard}
-              className="w-full h-12 bg-gradient-to-r from-[#077580] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white text-lg font-semibold rounded-xl shadow-md transition-all duration-200 hover:-translate-y-0.5"
+              className="w-full h-12 bg-gradient-to-r from-primary to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white text-lg font-semibold rounded-xl shadow-md transition-all duration-200 hover:-translate-y-0.5"
             >
               {checkingGuard ? 'Checking...' : 'Unlock'}
             </Button>
@@ -290,11 +290,11 @@ const AdminLogs = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f9f9] p-4 sm:p-8">
+    <div className="min-h-screen bg-[hsl(var(--background))] p-4 sm:p-8">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#077580] to-teal-600 flex items-center justify-center text-white shadow-md flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-teal-600 flex items-center justify-center text-white shadow-md flex-shrink-0">
               <ClipboardList className="w-5 h-5" />
             </div>
             <div>
@@ -334,7 +334,7 @@ const AdminLogs = () => {
                 size="sm"
                 variant={active ? 'default' : 'outline'}
                 onClick={() => pickGroup(t.key)}
-                className={`rounded-xl ${active ? 'bg-[#077580] hover:bg-[#077580] text-white' : ''}`}
+                className={`rounded-xl ${active ? 'bg-primary hover:bg-primary text-white' : ''}`}
               >
                 {t.label}
                 <span className={`ml-2 text-xs rounded-full px-1.5 py-0.5 ${active ? 'bg-white/25' : 'bg-slate-100 text-slate-500'}`}>{counts[t.key] ?? 0}</span>

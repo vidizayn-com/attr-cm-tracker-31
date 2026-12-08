@@ -163,7 +163,7 @@ const ProfileEdit = () => {
       <div className="container mx-auto p-6 max-w-4xl">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2" style={{ color: '#077580' }}>Edit Profile</h1>
+          <h1 className="text-4xl font-bold mb-2" style={{ color: 'hsl(var(--foreground))' }}>Edit Profile</h1>
           <p className="text-gray-600">Update your professional information</p>
         </div>
 

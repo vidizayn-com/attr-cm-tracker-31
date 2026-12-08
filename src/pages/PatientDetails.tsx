@@ -18,7 +18,9 @@ import { Badge } from "@/components/ui/badge";
 import { jsPDF } from "jspdf";
 import { generatePatientDiagnosisPdf } from "@/lib/pdfGenerator";
 import { toast } from "sonner";
-import { Copy, TrendingUp, Building2, ClipboardList, UserPlus, FileBarChart, Pencil, Save, ArrowLeft, ArrowLeftRight, AlertTriangle } from "lucide-react";
+import { Copy, TrendingUp, Building2, ClipboardList, UserPlus, FileBarChart, Pencil, Save, ArrowLeft, ArrowLeftRight, AlertTriangle, CheckCircle2, ListChecks } from "lucide-react";
+import { PatientStatusChip, DeadlineChip, StatusChip } from "@/components/StatusChip";
+import { daysUntilReportDeadline } from "@/lib/patientSchema";
 import DateInputDdMmYyyy, { isoToDdMmYyyy } from "@/components/DateInputDdMmYyyy";
 import DateOfBirthSelect from '@/components/DateOfBirthSelect';
 import FieldTooltip from '@/components/FieldTooltip';
@@ -88,6 +90,15 @@ type RedFlagSymptoms = {
 const safeText = (v: any) => (v === undefined || v === null ? "" : String(v));
 
 const HEM_OPTIONS = ["Normal", "Abnormal", "Not Done"];
+
+// In-page sections of the patient record (anchor ids used by the sticky section nav).
+const DETAIL_SECTIONS = [
+  { id: "overview", label: "Overview" },
+  { id: "clinical", label: "Clinical findings" },
+  { id: "specialists", label: "Specialist results" },
+  { id: "criteria", label: "SUT report criteria" },
+  { id: "history", label: "History & files" },
+];
 
 // Hematology result dropdown (same options as the registration form). A legacy free-text value stays
 // visible so the doctor can re-select it; the report rules treat unknown text as "not recognised".
@@ -864,6 +875,23 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
     }
   };
 
+  // In-page section navigation (redesign preview): highlight the section in view.
+  const [activeSection, setActiveSection] = useState<string>("overview");
+  const patientLoaded = Boolean(patient && draft);
+  useEffect(() => {
+    if (!patientLoaded || typeof IntersectionObserver === "undefined") return;
+    const els = DETAIL_SECTIONS.map((x) => document.getElementById(x.id)).filter(Boolean) as HTMLElement[];
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) setActiveSection(visible[0].target.id);
+      },
+      { rootMargin: "-200px 0px -55% 0px", threshold: 0 },
+    );
+    els.forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, [patientLoaded]);
+
   if (!patient || !draft) {
     if (!patient || !draft) {
       // If we have an error, show it instead of loading
@@ -905,6 +933,23 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
   const hospWindow = hospitalizationWindow(firstReportDate);
   const fmtDay = (d: Date) => d.toLocaleDateString("tr-TR");
 
+  // Summary header: readiness of the next suggested report (same SUT rules as the report dialog).
+  const headerReadiness = (() => {
+    const no = suggestedReportNo;
+    const issues = [...evaluateReportEligibility(cf, no).issues, ...evaluateReportDocumentData(cf, draft.treatmentDetails, no)];
+    return { no: `#${no}`, ready: issues.length === 0, open: issues.length, titles: issues.map((i: any) => i.message ?? String(i)).join("\n") };
+  })();
+  const headerAge = (() => {
+    const dob = safeText((patient as any).dateOfBirth);
+    if (!dob) return null;
+    const b = new Date(dob);
+    if (Number.isNaN(b.getTime())) return null;
+    const t = new Date();
+    let age = t.getFullYear() - b.getFullYear();
+    if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) age--;
+    return age;
+  })();
+
   const otherButtonsDisabled = isEditing;
 
   // View mode: fields are disabled only to stop edits, so their values must stay fully readable (the shared
@@ -919,71 +964,112 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
 
   return (
     <Layout>
-      <div className={`p-4 sm:p-6 ${readableWhenLocked}`}>
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-slate-800">Patient Details</h1>
-            <div className="text-slate-600 text-sm break-words">
-              {fullName} • ID: {patient.id}
+      <div className={readableWhenLocked}>
+        {/* ── Sticky patient summary ── */}
+        <div className="-mx-4 -mt-5 mb-6 border-b border-border bg-card px-4 sm:-mx-6 sm:-mt-6 sm:px-6 md:sticky md:top-14 md:z-20 lg:-mx-8 lg:px-8">
+          <div className="flex flex-col gap-3 pt-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <Link
+                to="/patients"
+                aria-label="Back to patient list"
+                className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-input text-muted-foreground hover:bg-accent hover:text-foreground`}
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <h1 className="truncate text-2xl font-semibold tracking-tight text-foreground">{fullName}</h1>
+                  <PatientStatusChip status={safeText(patient.statu) || "New"} />
+                  {(patient.statu === "Follow Up" || patient.reportDeadline) && (
+                    <DeadlineChip daysLeft={daysUntilReportDeadline(patient.reportDeadline)} />
+                  )}
+                  {!["New", "Diagnostic Process", "Follow Up"].includes(safeText(patient.statu) || "New") ? null : headerReadiness.ready ? (
+                    <StatusChip kind="ok">Report {headerReadiness.no}: criteria met</StatusChip>
+                  ) : (
+                    <span className="status-chip status-none" title={headerReadiness.titles}>
+                      <ListChecks className="h-3 w-3" aria-hidden="true" />
+                      Report {headerReadiness.no}: {headerReadiness.open} item{headerReadiness.open === 1 ? "" : "s"} open
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted-foreground tabular-nums">
+                  <span>ID {patient.id}</span>
+                  {headerAge !== null && <span>{headerAge} y</span>}
+                  {safeText((patient as any).gender) && <span>{safeText((patient as any).gender)}</span>}
+                  <span>
+                    Cardiologist:{" "}
+                    <span className="text-foreground">{(patient as any).primary_cardiologist?.fullName || "not assigned"}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Actions: one primary, the rest secondary. Phone: 2-column grid. */}
+            <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              {!isEditing ? (
+                <>
+                  <Button className={`h-9 hover:bg-primary-hover ${uiDisabledClass(otherButtonsDisabled)}`} onClick={handleGeneratePDF}>
+                    <FileBarChart className="h-4 w-4" />
+                    Generate report
+                  </Button>
+                  <Button variant="outline" className="h-9" onClick={startEdit}>
+                    <Pencil className="h-4 w-4" />
+                    Edit
+                  </Button>
+                  <Button asChild variant="outline" className={`h-9 ${uiDisabledClass(otherButtonsDisabled)}`}>
+                    <Link to={`/patients/${patient.documentId || patient.id}/assign`}>
+                      <UserPlus className="h-4 w-4" />
+                      Assign
+                    </Link>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button className="h-9 hover:bg-primary-hover" onClick={save} disabled={saving}>
+                    <Save className="h-4 w-4" />
+                    {saving ? "Saving..." : "Save changes"}
+                  </Button>
+                  <Button variant="outline" className="h-9" onClick={cancelEdit}>
+                    Cancel
+                  </Button>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Phone: a 2-column grid of full-width buttons under the title; wider screens: one row beside it. */}
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5 sm:items-center">
-            <Link to={`/patients/${patient.documentId || patient.id}/assign`} className={`w-full sm:w-auto ${uiDisabledClass(otherButtonsDisabled)}`}>
-              <Button className="w-full sm:w-auto bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all">
-                <UserPlus className="w-4 h-4 mr-2" />
-                Assign Patient
-              </Button>
-            </Link>
-
-            <Button
-              className={`w-full sm:w-auto bg-[hsl(184,94%,34%)] hover:bg-[hsl(184,94%,28%)] text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all ${uiDisabledClass(
-                otherButtonsDisabled
-              )}`}
-              onClick={handleGeneratePDF}
-            >
-              <FileBarChart className="w-4 h-4 mr-2" />
-              <span className="sm:hidden">PDF Report</span>
-              <span className="hidden sm:inline">Generate PDF Report</span>
-            </Button>
-
-
-            {!isEditing ? (
-              <Button
-                className="w-full sm:w-auto bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all"
-                onClick={startEdit}
+          {/* Section nav */}
+          <nav aria-label="Patient record sections" className="-mb-px mt-3 flex gap-1 overflow-x-auto">
+            {DETAIL_SECTIONS.map((sec) => (
+              <a
+                key={sec.id}
+                href={`#${sec.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById(sec.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  setActiveSection(sec.id);
+                }}
+                aria-current={activeSection === sec.id ? "location" : undefined}
+                className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+                  activeSection === sec.id
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
+                }`}
               >
-                <Pencil className="w-4 h-4 mr-2" />
-                Edit
-              </Button>
-            ) : (
-              <>
-                <Button
-                  className="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl px-3 sm:px-5 h-10 shadow-sm transition-all"
-                  onClick={save}
-                  disabled={saving}
-                >
-                  <Save className="w-4 h-4 mr-2" />
-                  {saving ? "Saving..." : "Save"}
-                </Button>
-                <Button variant="outline" className="w-full sm:w-auto rounded-xl px-3 sm:px-5 h-10 border-slate-300 hover:bg-slate-800 hover:text-white hover:border-slate-800" onClick={cancelEdit}>
-                  Cancel
-                </Button>
-              </>
-            )}
-
-            <Link to="/patients" className="w-full sm:w-auto">
-              <Button variant="outline" className="w-full sm:w-auto rounded-xl px-3 sm:px-5 h-10 border-slate-300 hover:bg-slate-800 hover:text-white hover:border-slate-800">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
-              </Button>
-            </Link>
-          </div>
+                {sec.label}
+              </a>
+            ))}
+          </nav>
         </div>
 
+        {isEditing && (
+          <div className="mb-4 flex items-center gap-2 rounded-md border border-status-due-border bg-status-due-bg px-3 py-2 text-sm text-status-due" role="status">
+            <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Editing. Save or cancel your changes before generating a report or assigning the patient.
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="rounded-2xl">
+          <Card id="overview" className="scroll-mt-52">
             <CardHeader>
               <CardTitle>Patient Information</CardTitle>
             </CardHeader>
@@ -1192,7 +1278,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                           Current Treatment Month:
                           <FieldTooltip text="Calculated automatically from Treatment Start Date. Not editable." />
                         </span>
-                        <span className="text-sm font-bold text-[#077580]">
+                        <span className="text-sm font-bold text-primary">
                           Month {calculateCurrentTreatmentMonth((draft as any).treatmentStartDate)}
                         </span>
                       </div>
@@ -1426,7 +1512,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl">
+          <Card id="clinical" className="scroll-mt-52">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Clinical Findings</CardTitle>
 
@@ -1592,7 +1678,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl">
+          <Card>
             <CardHeader>
               <CardTitle>Red Flag Symptoms</CardTitle>
             </CardHeader>
@@ -1644,10 +1730,10 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         </div>
 
         {/* ── Patient Assignments Section ── */}
-        <Card className="rounded-2xl mt-6 border-slate-200 shadow-sm">
+        <Card id="specialists" className="mt-6 scroll-mt-52">
           <CardHeader>
-            <CardTitle className="text-[#077580] flex items-center gap-2">
-              <ClipboardList className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               Patient Assignments
             </CardTitle>
           </CardHeader>
@@ -1755,10 +1841,10 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         </Card>
 
         {/* ── Cardiology: Echocardiography Findings ── */}
-        <Card className="rounded-2xl mt-6 border-[#077580]/20 shadow-sm">
+        <Card className="mt-6">
           <CardHeader>
-            <CardTitle className="text-[#077580] flex items-center gap-2">
-              <ClipboardList className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               Cardiology: Echocardiography Findings
             </CardTitle>
           </CardHeader>
@@ -1814,10 +1900,10 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         </Card>
 
         {/* ── Nuclear Medicine Findings ── */}
-        <Card className="rounded-2xl mt-6 border-purple-500/20 shadow-sm">
+        <Card className="mt-6">
           <CardHeader>
-            <CardTitle className="text-purple-600 flex items-center gap-2">
-              <ClipboardList className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               Nuclear Medicine Findings
             </CardTitle>
           </CardHeader>
@@ -1846,10 +1932,10 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         </Card>
 
         {/* ── Genetics Findings ── */}
-        <Card className="rounded-2xl mt-6 border-emerald-500/20 shadow-sm">
+        <Card className="mt-6">
           <CardHeader>
-            <CardTitle className="text-emerald-600 flex items-center gap-2">
-              <ClipboardList className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               Genetics Findings
             </CardTitle>
           </CardHeader>
@@ -1897,10 +1983,10 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         </Card>
 
         {/* ── Hematology Findings ── */}
-        <Card className="rounded-2xl mt-6 border-rose-500/20 shadow-sm">
+        <Card className="mt-6">
           <CardHeader>
-            <CardTitle className="text-rose-600 flex items-center gap-2">
-              <ClipboardList className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               Hematology Findings
             </CardTitle>
           </CardHeader>
@@ -1985,10 +2071,10 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         </Card>
 
         {/* ── Report Criteria (SGK SUT 4.2.70) ── */}
-        <Card className="rounded-2xl mt-6 border-amber-500/20 shadow-sm">
+        <Card id="criteria" className="mt-6 scroll-mt-52">
           <CardHeader>
-            <CardTitle className="text-amber-700 flex items-center gap-2">
-              <ClipboardList className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               Report Criteria (SUT 4.2.70)
             </CardTitle>
             <div className="text-xs text-slate-500 mt-1">
@@ -2079,6 +2165,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
           </CardContent>
         </Card>
 
+        <div id="history" className="scroll-mt-52">
         {/* ── Examinations & Specialist Notes (combined) ── */}
         {patient.documentId && (
           <CombinedExaminations
@@ -2091,7 +2178,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
         <ReportHistoryCard history={reportHistory} loaded={reportHistoryLoaded} error={reportHistoryError} lastReportDate={patient.lastReportDate} />
 
         {/* ── Diagnosis Summary ── */}
-        <Card className="rounded-2xl mt-6">
+        <Card className="mt-6">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Diagnosis Report</CardTitle>
             <div className="flex gap-2">
@@ -2109,7 +2196,10 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
           </CardContent>
         </Card>
 
+        </div>
+
         {/* Missing Required Fields Validation Dialog */}
+
         <Dialog open={showValidationDialog} onOpenChange={setShowValidationDialog}>
           <DialogContent className="max-w-md bg-white rounded-3xl p-6 shadow-xl border-0">
             <DialogHeader>
@@ -2142,14 +2232,13 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </ul>
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
                 <span className="text-xs text-amber-900 font-medium block">
-                  💡 <strong>What to do:</strong> Complete the fields above and save again.
+                  <strong>What to do:</strong> Complete the fields above and save again.
                 </span>
               </div>
             </div>
             <div className="flex justify-end mt-6">
               <Button
-                style={{ backgroundColor: '#056a75' }}
-                className="text-white rounded-xl px-5 hover:opacity-90 font-semibold"
+                className="px-5 hover:bg-primary-hover"
                 onClick={() => setShowValidationDialog(false)}
               >
                 OK, edit
@@ -2225,7 +2314,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
               </Button>
               <Button
                 disabled={!canGenerateReport}
-                className="bg-[hsl(184,94%,34%)] hover:bg-[hsl(184,94%,28%)] text-white rounded-xl"
+                className="hover:bg-primary-hover"
                 onClick={confirmGeneratePDF}
               >
                 Create report

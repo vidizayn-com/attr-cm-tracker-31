@@ -1,86 +1,100 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * ATTR Navigator — clinical UI tokens (redesign preview)
+ * One accent: logo red, deepened to #aa2230 (--primary). Everything else is neutral graphite,
+ * plus four report-status colours used only for status (never decoration).
+ */
 @layer base {
   :root {
-    --background: 209 33% 94%; /* #eef6f7 */
-    --foreground: 184 91% 17%;
+    --background: 240 5% 96%;        /* #f4f4f5 neutral graphite canvas (logo grey) */
+    --foreground: 240 10% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 184 91% 17%;
+    --card-foreground: 240 10% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 184 91% 17%;
+    --popover-foreground: 240 10% 10%;
 
-    --primary: 185 90% 26%; /* #077580 (AA on white) */
+    --primary: 355 66% 40%;           /* #aa2230 logo red, deepened for text/buttons (7:1 on white) */
+    --primary-hover: 355 66% 33%;
     --primary-foreground: 0 0% 100%;
+    --primary-soft: 355 70% 96%;
 
-    --secondary: 184 44% 94%;
-    --secondary-foreground: 184 91% 17%;
+    --secondary: 240 5% 93%;
+    --secondary-foreground: 240 10% 10%;
 
-    --muted: 184 44% 94%;
-    --muted-foreground: 200 16% 40%;
+    --muted: 240 5% 94%;
+    --muted-foreground: 240 5% 34%;  /* #52525b — 7.7:1 on white */
 
-    --accent: 185 90% 26%; /* #077580 */
-    --accent-foreground: 0 0% 100%;
+    --accent: 240 5% 94%;            /* neutral hover surface */
+    --accent-foreground: 240 10% 10%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 42%;         /* #b91c1c */
     --destructive-foreground: 0 0% 100%;
 
-    --border: 184 44% 87%;
-    --input: 184 44% 87%;
-    --ring: 174 100% 29%;
+    --border: 240 6% 88%;
+    --input: 240 5% 76%;
+    --ring: 355 66% 40%;
 
     --radius: 0.5rem;
 
-    --sidebar-background: 184 94% 34%; /* #077580 */
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 184 58% 44%; /* #077580 */
+    /* Report status — text / soft background / border */
+    --status-overdue: 0 72% 38%;          /* #a91b1b */
+    --status-overdue-bg: 0 86% 97%;
+    --status-overdue-border: 0 80% 88%;
+    --status-due: 26 85% 30%;             /* #8b3f0b — amber-brown, 7:1 */
+    --status-due-bg: 43 100% 95%;
+    --status-due-border: 40 90% 80%;
+    --status-ok: 161 84% 22%;             /* #096548 */
+    --status-ok-bg: 152 60% 95%;
+    --status-ok-border: 152 50% 80%;
+    --status-none: 240 5% 34%;
+    --status-none-bg: 240 5% 95%;
+    --status-none-border: 240 6% 86%;
+
+    --sidebar-background: 355 52% 24%;    /* #5d1d23 deep logo-red (burgundy) */
+    --sidebar-foreground: 355 35% 90%;
+    --sidebar-primary: 355 100% 88%;      /* light rose for the active icon */
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 184 58% 44%;
+    --sidebar-accent: 355 45% 32%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 184 44% 87%;
-    --sidebar-ring: 174 100% 29%;
+    --sidebar-border: 355 40% 30%;
+    --sidebar-ring: 355 100% 88%;
   }
 
   .dark {
-    --background: 184 91% 8%;
-    --foreground: 184 44% 94%;
-
-    --card: 184 91% 8%;
-    --card-foreground: 184 44% 94%;
-
-    --popover: 184 91% 8%;
-    --popover-foreground: 184 44% 94%;
-
-    --primary: 185 90% 26%;
+    --background: 222 30% 8%;
+    --foreground: 210 20% 94%;
+    --card: 222 28% 11%;
+    --card-foreground: 210 20% 94%;
+    --popover: 222 28% 11%;
+    --popover-foreground: 210 20% 94%;
+    --primary: 185 70% 42%;
+    --primary-hover: 185 70% 48%;
     --primary-foreground: 0 0% 100%;
-
-    --secondary: 184 50% 15%;
-    --secondary-foreground: 184 44% 94%;
-
-    --muted: 184 50% 15%;
-    --muted-foreground: 184 25% 70%;
-
-    --accent: 184 94% 34%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 184 44% 94%;
-
-    --border: 184 50% 15%;
-    --input: 184 50% 15%;
-    --ring: 174 100% 35%;
-    --sidebar-background: 184 94% 34%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 184 58% 44%;
+    --primary-soft: 185 40% 16%;
+    --secondary: 222 20% 16%;
+    --secondary-foreground: 210 20% 94%;
+    --muted: 222 20% 16%;
+    --muted-foreground: 215 15% 70%;
+    --accent: 185 40% 16%;
+    --accent-foreground: 185 60% 85%;
+    --destructive: 0 62.8% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 222 18% 20%;
+    --input: 222 18% 26%;
+    --ring: 185 70% 42%;
+    --sidebar-background: 222 28% 11%;
+    --sidebar-foreground: 210 20% 94%;
+    --sidebar-primary: 185 70% 42%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 184 58% 44%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 184 50% 15%;
-    --sidebar-ring: 174 100% 35%;
+    --sidebar-accent: 185 40% 16%;
+    --sidebar-accent-foreground: 185 60% 85%;
+    --sidebar-border: 222 18% 20%;
+    --sidebar-ring: 185 70% 42%;
   }
 }
 
@@ -89,121 +103,105 @@
     @apply border-border;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: hsl(240 5% 74%) transparent;
+  }
+
   body {
-    @apply bg-background text-foreground;
-    background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 100%);
+    @apply bg-background text-foreground antialiased;
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
     min-height: 100vh;
     overflow-x: hidden;
   }
+
+  /* Data reads in columns: tabular figures wherever numbers are compared. */
+  table, time, input, .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.18);
+    color: hsl(var(--foreground));
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  input, textarea {
+    caret-color: hsl(var(--primary));
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(214 14% 78%);
+    border-radius: 999px;
+    border: 3px solid hsl(var(--background));
+  }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(214 12% 62%); }
 }
 
-/* Ambient Background shapes */
-.ambient-shape {
-    position: fixed;
-    border-radius: 50%;
-    filter: blur(80px);
-    z-index: 0;
-    opacity: 0.4;
-    pointer-events: none;
-}
-.shape-1 { top: -100px; left: -100px; width: 400px; height: 400px; background: #52c1cc; }
-.shape-2 { bottom: -150px; right: 10%; width: 500px; height: 500px; background: #6366f1; opacity: 0.2; }
+@layer components {
+  /* Status chip — one shape, four meanings. */
+  .status-chip {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium leading-5;
+    font-variant-numeric: tabular-nums;
+  }
+  .status-overdue { color: hsl(var(--status-overdue)); background: hsl(var(--status-overdue-bg)); border-color: hsl(var(--status-overdue-border)); }
+  .status-due     { color: hsl(var(--status-due));     background: hsl(var(--status-due-bg));     border-color: hsl(var(--status-due-border)); }
+  .status-ok      { color: hsl(var(--status-ok));      background: hsl(var(--status-ok-bg));      border-color: hsl(var(--status-ok-border)); }
+  .status-none    { color: hsl(var(--status-none));    background: hsl(var(--status-none-bg));    border-color: hsl(var(--status-none-border)); }
+  .status-brand   { color: hsl(var(--accent-foreground)); background: hsl(var(--primary-soft)); border-color: hsl(185 40% 82%); }
 
-@keyframes pulse-ring {
-    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-    70% { transform: scale(1.05); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
-    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  /* Panel — the only container: solid white, hairline border, small radius. */
+  .panel {
+    @apply rounded-lg border border-border bg-card;
+  }
 }
 
-.animate-pulse-ring {
-    animation: pulse-ring 2s infinite;
-}
+/* ── Legacy class names still used by admin / calendar screens ─────────────
+   Kept so those pages keep working, but restyled as solid panels: no glass,
+   no blur, no ambient shapes. */
+.ambient-shape { display: none; }
 
 .glass-card {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    border-radius: 20px;
-    padding: 1.5rem;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  padding: 1.25rem;
 }
 
-.glass-sidebar {
-    background: linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0.4) 100%);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-right: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.glass-sidebar .bg-sidebar {
-    background-color: transparent !important;
-}
-
+.glass-sidebar,
 .dark-glass-sidebar {
-    background: rgba(8, 155, 171, 0.75);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-right: 1px solid rgba(255, 255, 255, 0.2);
+  background: hsl(var(--sidebar-background));
+  border-right: 1px solid hsl(var(--sidebar-border));
 }
-
+.glass-sidebar .bg-sidebar,
 .dark-glass-sidebar .bg-sidebar {
-    background-color: transparent !important;
+  background-color: transparent !important;
 }
 
-/* Widgets Grid from the Mockup */
-.dashboard-grid {
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap: 1.5rem;
-}
+.animate-pulse-ring { animation: none; }
 
-.kpi-row { grid-column: span 12; display: grid; grid-template-columns: repeat(1, 1fr); gap: 1.5rem; }
+.dashboard-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; }
+.kpi-row { grid-column: span 12; display: grid; grid-template-columns: repeat(1, 1fr); gap: 1rem; }
 @media (min-width: 768px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1024px) { .kpi-row { grid-template-columns: repeat(4, 1fr); } }
+.kpi-card { display: flex; align-items: center; gap: 0.75rem; }
+.kpi-icon { display: none; }
+.kpi-info h4 { margin: 0; font-size: 0.8125rem; color: hsl(var(--muted-foreground)); font-weight: 500; }
+.kpi-info .value { margin: 4px 0 0; font-size: 1.5rem; font-weight: 600; color: hsl(var(--foreground)); line-height: 1.1; font-variant-numeric: tabular-nums; }
 
-.kpi-card { display: flex; align-items: center; gap: 1rem; cursor: pointer; }
-.kpi-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.kpi-icon.blue { background: rgba(59,130,246,0.1); color: #3b82f6; }
-.kpi-icon.teal { background: rgba(20,184,166,0.1); color: #14b8a6; }
-.kpi-icon.amber { background: rgba(245,158,11,0.1); color: #f59e0b; }
-.kpi-icon.rose { background: rgba(244,63,94,0.1); color: #f43f5e; }
-.kpi-info h4 { margin: 0; font-size: 0.85rem; color: #64748b; font-weight: 500; }
-.kpi-info .value { margin: 4px 0 0; font-size: 1.8rem; font-weight: 700; color: #1e293b; line-height: 1; }
-.kpi-info .trend { font-size: 0.75rem; color: #10b981; font-weight: 600; display: inline-flex; align-items: center; margin-left: 8px; }
-
-.widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-.widget-title { margin: 0; font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-.widget-action { color: #077580; text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+.widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.widget-title { margin: 0; font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.widget-action { color: hsl(var(--primary)); font-size: 0.8125rem; font-weight: 600; }
 .widget-action:hover { text-decoration: underline; }
-
-.chart-widget { grid-column: span 12; display: flex; flex-direction: column; min-height: 400px; }
-.deadlines-widget { grid-column: span 12; display: flex; flex-direction: column; height: 100%; max-height: 500px; }
-@media (min-width: 1024px) {
-  .chart-widget { grid-column: span 8; }
-  .deadlines-widget { grid-column: span 4; max-height: unset; }
-}
-
-.deadline-list { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 5px; }
-.deadline-list::-webkit-scrollbar { width: 4px; }
-.deadline-list::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 4px; }
-.deadline-item {
-    background: white;
-    padding: 12px; border-radius: 12px;
-    display: flex; justify-content: space-between; align-items: center;
-    border-left: 4px solid #f59e0b;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
-    transition: all 0.2s;
-}
-.deadline-item:hover { transform: translateX(4px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
-.deadline-item.overdue { border-left-color: #ef4444; background: #fef2f2; }
-.deadline-item.success { border-left-color: #10b981; }
-.deadline-info h5 { margin: 0 0 4px 0; font-size: 0.9rem; color: #1e293b; font-weight: 600; }
-.deadline-info p { margin: 0; font-size: 0.75rem; color: #64748b; }
-.deadline-status { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
-.deadline-status.urgent { background: rgba(245,158,11,0.15); color: #d97706; }
-.deadline-status.critical { background: rgba(239,68,68,0.15); color: #dc2626; }
-.deadline-status.completed { background: rgba(16,185,129,0.15); color: #047857; }
-
-

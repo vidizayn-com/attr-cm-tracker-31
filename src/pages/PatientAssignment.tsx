@@ -285,7 +285,7 @@ const PatientAssignment = () => {
       <div className="container mx-auto p-4 sm:p-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 sm:mb-8 gap-4">
-          <h1 className="text-2xl sm:text-4xl font-bold" style={{ color: '#077580' }}>
+          <h1 className="text-2xl sm:text-4xl font-bold" style={{ color: 'hsl(var(--foreground))' }}>
             Patient Assignment
           </h1>
           <div className="flex flex-wrap gap-3">

@@ -67,7 +67,7 @@ export default function ReportHistoryCard({ history, loaded, error, lastReportDa
             return (
               <div key={h.id} className="rounded-xl border border-slate-200 p-3">
                 <div className="flex items-center justify-between">
-                  <Badge variant="outline" className="rounded-lg border-[#077580]/40 text-[#077580]">{reportLabel(h.reportNo)}</Badge>
+                  <Badge variant="outline" className="rounded-lg border-primary/40 text-primary">{reportLabel(h.reportNo)}</Badge>
                   {hasValues && (
                     <Button variant="ghost" size="sm" className="h-8 rounded-lg text-xs" onClick={() => toggle(h.id)}>
                       {isOpen ? "Hide values" : "Show values"}
@@ -118,7 +118,7 @@ export default function ReportHistoryCard({ history, loaded, error, lastReportDa
                   <React.Fragment key={h.id}>
                     <TableRow>
                       <TableCell>
-                        <Badge variant="outline" className="rounded-lg border-[#077580]/40 text-[#077580]">{reportLabel(h.reportNo)}</Badge>
+                        <Badge variant="outline" className="rounded-lg border-primary/40 text-primary">{reportLabel(h.reportNo)}</Badge>
                       </TableCell>
                       <TableCell>{dateOrDash(h.reportDate)}</TableCell>
                       <TableCell>{dateOrDash(h.validUntil)}</TableCell>
@@ -153,7 +153,7 @@ export default function ReportHistoryCard({ history, loaded, error, lastReportDa
   return (
     <Card className="rounded-2xl mt-6 border-slate-200 shadow-sm" data-testid="report-history">
       <CardHeader>
-        <CardTitle className="text-[#077580] flex items-center gap-2">
+        <CardTitle className="text-primary flex items-center gap-2">
           <HistoryIcon className="w-5 h-5" />
           Report History
         </CardTitle>

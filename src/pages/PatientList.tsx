@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useUser } from "@/contexts/UserContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PatientStatusChip, DeadlineChip } from "@/components/StatusChip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Link, useSearchParams } from "react-router-dom";
-import { FileSpreadsheet, Loader2, Users, UserCheck, ArrowLeftRight, CheckCircle, AlertTriangle, Clock, LayoutGrid, List as ListIcon } from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { FileSpreadsheet, Loader2, ArrowLeftRight, CheckCircle, Clock, LayoutGrid, List as ListIcon, Search, Plus, Info, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import Layout from "@/components/Layout";
 import { generateExcelTableFile } from "@/utils/excelExport";
 import { strapiGet, strapiPost } from "@/lib/strapiClient";
@@ -75,7 +76,13 @@ const PatientList = () => {
   const [searchParams] = useSearchParams();
   const urlStatu = searchParams.get("statu");
 
-  const [searchTerm, setSearchTerm] = useState("");
+  // The top-bar search hands its term over in router state (never in the URL, so names stay out of logs).
+  const location = useLocation();
+  const routedSearch = (location.state as { search?: string } | null)?.search;
+  const [searchTerm, setSearchTerm] = useState(routedSearch ?? "");
+  useEffect(() => {
+    if (typeof routedSearch === "string") setSearchTerm(routedSearch);
+  }, [routedSearch, location.key]);
   const [sortBy, setSortBy] = useState("Sort by: A-Z");
   const [statusFilter, setStatusFilter] = useState(urlStatu || "All Statuses");
 
@@ -317,130 +324,105 @@ const PatientList = () => {
     }
   };
 
+  // Report deadline chip for any patient: the shared due-soon/overdue info first, then "up to date" for a Follow Up
+  // patient whose deadline is further out, otherwise nothing.
+  const renderDeadlineChip = (patient: StrapiPatient) => {
+    const info = getReportDeadlineInfo(patient);
+    if (info) return <DeadlineChip daysLeft={info.diffDays} />;
+    const status = safeText(patient.statu) || "New";
+    if (status === 'Follow Up') {
+      const d = daysUntilReportDeadline(patient.reportDeadline);
+      return <DeadlineChip daysLeft={d} />;
+    }
+    return <span className="text-muted-foreground">—</span>;
+  };
+
+  const renderConsultingActions = (patient: StrapiPatient, compact: boolean) => {
+    const isReturning = returningPatient === patient.documentId;
+    if (patient.assignmentStatus === 'Pending') {
+      return (
+        <>
+          <Button onClick={() => handleApprovePatientDirect(patient)} size="sm" className={compact ? "h-8" : "flex-1"}>
+            Approve
+          </Button>
+          <Button
+            onClick={() => handleRejectPatientDirect(patient)}
+            variant="outline"
+            size="sm"
+            className={`${compact ? "h-8" : "flex-1"} text-status-overdue hover:bg-status-overdue-bg hover:text-status-overdue`}
+          >
+            Reject
+          </Button>
+        </>
+      );
+    }
+    return (
+      <Button
+        onClick={() => handleReturnToCardiologist(patient)}
+        disabled={isReturning}
+        variant="outline"
+        size="sm"
+        className={compact ? "h-8" : "w-full"}
+        aria-label={compact ? `Return ${patientFullName(patient)} to cardiologist` : undefined}
+        title={compact ? "Return to cardiologist" : undefined}
+      >
+        {isReturning ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowLeftRight className="w-4 h-4" />}
+        {compact ? <span className="hidden 2xl:inline">Return</span> : "Return to Cardiologist"}
+      </Button>
+    );
+  };
+
   const renderPatientCard = (patient: StrapiPatient, sectionType: 'primary' | 'consulting') => {
     const status = safeText(patient.statu) || "New";
-
-    let assignedDisplay = "No cardiologist assigned";
-    if (patient.primary_cardiologist) {
-      assignedDisplay = patient.primary_cardiologist.fullName;
-    }
-
     const detailParam = safeText(patient.documentId) || String(patient.id);
-    const isReturning = returningPatient === patient.documentId;
 
     return (
-      <Card
+      <div
         key={`${sectionType}-${patient.documentId || patient.id}`}
-        className="glass-card border-none hover:shadow-2xl transition-shadow duration-300"
+        className="panel flex flex-col p-4"
       >
-        <CardContent className="p-4 sm:p-6 pb-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start mb-4 gap-2 border-b border-gray-100/50 pb-3">
-            <h3 className="text-lg sm:text-xl font-bold text-gray-900">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <Link to={`/patients/${detailParam}`} className="block truncate text-[15px] font-semibold text-foreground hover:text-primary hover:underline">
               {patientFullName(patient)}
-            </h3>
-
-            <span
-              className={`px-3 py-1 rounded-full text-sm font-semibold ${getStatusBadge(status)} whitespace-nowrap`}
-            >
-              {status}
-            </span>
-          </div>
-
-          {/* Report deadline warning - only for Follow Up patients */}
-          {(() => {
-            const info = getReportDeadlineInfo(patient);
-            if (!info) return null;
-            const bgColor = info.isOverdue ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200';
-            const textColor = info.isOverdue ? 'text-red-700' : 'text-amber-700';
-            const iconColor = info.isOverdue ? 'text-red-600' : 'text-amber-500';
-            return (
-              <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${bgColor} mb-3`}>
-                <AlertTriangle className={`w-4 h-4 flex-shrink-0 ${iconColor}`} />
-                <span className={`text-xs font-medium ${textColor}`}>{info.text}</span>
-              </div>
-            );
-          })()}
-
-          <div className="space-y-2 text-sm sm:text-base text-gray-700 mb-4">
-            <div className="flex justify-between items-center pb-2 border-b border-gray-50 text-slate-600">
-              <span className="font-medium text-slate-500">ID / YSN:</span> 
-              <span>{patient.id} / <span className="font-mono text-xs">{calculateAge(patient.dateOfBirth)}</span></span>
-            </div>
-            <div className="flex justify-between items-center pb-2 border-b border-gray-50 text-slate-600">
-              <span className="font-medium text-slate-500">Last Visit:</span>{' '}
-              <span>{patient.lastVisit
-                ? new Date(patient.lastVisit).toLocaleDateString('tr-TR')
-                : <span className="text-gray-500">-</span>}</span>
-            </div>
-            <div className="flex justify-between items-center pb-2 border-b border-gray-50 text-slate-600">
-              <span className="font-medium text-slate-500">Next Appt:</span>{' '}
-              <span>{patient.nextAppointment
-                ? new Date(patient.nextAppointment).toLocaleDateString('tr-TR')
-                : <span className="text-gray-500">-</span>}</span>
-            </div>
-            <div className="flex justify-between items-center pb-2 text-slate-600">
-              <span className="font-medium text-slate-500">Primary Cardio:</span>{' '}
-              <span className={patient.primary_cardiologist ? "text-cyan-700 font-semibold" : "text-red-600 font-bold"}>{assignedDisplay}</span>
-            </div>
-            {patient.assigned_specialists && patient.assigned_specialists.length > 0 && (
-              <p className="text-xs text-gray-500 mt-1">
-                + {patient.assigned_specialists.length} Specialist(s)
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Link to={`/patients/${detailParam}`} className="w-full">
-              <Button
-                variant="outline"
-                className="w-full bg-white/50 hover:bg-white text-slate-700 hover:text-cyan-800 border border-gray-200 rounded-xl transition-colors shadow-sm"
-              >
-                View Full Profile →
-              </Button>
             </Link>
-
-            {/* Action buttons for consulting section */}
-            {sectionType === 'consulting' && (
-              patient.assignmentStatus === 'Pending' ? (
-                <div className="flex gap-2 w-full">
-                  <Button
-                    onClick={() => handleApprovePatientDirect(patient)}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl"
-                  >
-                    Approve
-                  </Button>
-                  <Button
-                    onClick={() => handleRejectPatientDirect(patient)}
-                    variant="destructive"
-                    className="flex-1 rounded-xl"
-                  >
-                    Reject
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  onClick={() => handleReturnToCardiologist(patient)}
-                  disabled={isReturning}
-                  className="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white rounded-xl"
-                >
-                  {isReturning ? (
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  ) : (
-                    <ArrowLeftRight className="w-4 h-4 mr-2" />
-                  )}
-                  Return to Cardiologist
-                </Button>
-              )
-            )}
+            <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+              ID {patient.id} · Age {calculateAge(patient.dateOfBirth)}
+            </div>
           </div>
-        </CardContent>
-      </Card>
+          <PatientStatusChip status={status} />
+        </div>
+
+        <dl className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5 text-sm">
+          <dt className="text-muted-foreground">Report</dt>
+          <dd className="text-right">{renderDeadlineChip(patient)}</dd>
+          <dt className="text-muted-foreground">Last visit</dt>
+          <dd className="text-right tabular-nums">{patient.lastVisit ? new Date(patient.lastVisit).toLocaleDateString('tr-TR') : '—'}</dd>
+          <dt className="text-muted-foreground">Next appt.</dt>
+          <dd className="text-right tabular-nums">{patient.nextAppointment ? new Date(patient.nextAppointment).toLocaleDateString('tr-TR') : '—'}</dd>
+          <dt className="text-muted-foreground">Cardiologist</dt>
+          <dd className={`truncate text-right ${patient.primary_cardiologist ? 'text-foreground' : 'font-medium text-status-overdue'}`}>
+            {patient.primary_cardiologist ? patient.primary_cardiologist.fullName : 'Not assigned'}
+          </dd>
+        </dl>
+        {patient.assigned_specialists && patient.assigned_specialists.length > 0 && (
+          <p className="mt-1.5 text-xs text-muted-foreground">+ {patient.assigned_specialists.length} specialist(s)</p>
+        )}
+
+        <div className="mt-4 flex gap-2 border-t border-border pt-3">
+          <Button asChild variant="outline" size="sm" className={sectionType === 'consulting' ? '' : 'w-full'}>
+            <Link to={`/patients/${detailParam}`}>Open record</Link>
+          </Button>
+          {sectionType === 'consulting' && <div className="flex flex-1 gap-2">{renderConsultingActions(patient, false)}</div>}
+        </div>
+      </div>
     );
   };
 
   const [viewMode, setViewMode] = useState<'card' | 'list'>(() => {
-    if (typeof window === 'undefined') return 'card';
-    return sessionStorage.getItem(VIEW_MODE_SESSION_KEY) === 'list' ? 'list' : 'card';
+    // Redesign preview: the dense table is the default; a remembered "card" choice still wins.
+    if (typeof window === 'undefined') return 'list';
+    return sessionStorage.getItem(VIEW_MODE_SESSION_KEY) === 'card' ? 'card' : 'list';
   });
 
   const handleViewModeChange = (value: string) => {
@@ -458,241 +440,204 @@ const PatientList = () => {
   // table row instead of a card.
   const renderPatientRow = (patient: StrapiPatient, sectionType: 'primary' | 'consulting') => {
     const status = safeText(patient.statu) || "New";
-    const assignedDisplay = patient.primary_cardiologist ? patient.primary_cardiologist.fullName : "No cardiologist assigned";
     const detailParam = safeText(patient.documentId) || String(patient.id);
-    const isReturning = returningPatient === patient.documentId;
-    const deadlineInfo = getReportDeadlineInfo(patient);
 
     return (
-      <TableRow key={`${sectionType}-row-${patient.documentId || patient.id}`}>
+      <TableRow key={`${sectionType}-row-${patient.documentId || patient.id}`} className="hover:bg-muted/40">
         <TableCell className="whitespace-nowrap">
-          <Link to={`/patients/${detailParam}`} className="font-medium text-slate-800 hover:text-cyan-800">
+          <Link to={`/patients/${detailParam}`} className="font-medium text-foreground hover:text-primary hover:underline">
             {patientFullName(patient)}
           </Link>
         </TableCell>
+        <TableCell className="whitespace-nowrap text-muted-foreground">{patient.id}</TableCell>
+        <TableCell className="whitespace-nowrap text-right">{calculateAge(patient.dateOfBirth)}</TableCell>
+        <TableCell className="whitespace-nowrap"><PatientStatusChip status={status} /></TableCell>
+        <TableCell className="whitespace-nowrap">{renderDeadlineChip(patient)}</TableCell>
         <TableCell className="whitespace-nowrap">
-          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${getStatusBadge(status)}`}>{status}</span>
+          {patient.primary_cardiologist
+            ? <span className="text-foreground">{patient.primary_cardiologist.fullName}</span>
+            : <span className="font-medium text-status-overdue">Not assigned</span>}
         </TableCell>
-        <TableCell className="whitespace-nowrap">{calculateAge(patient.dateOfBirth)}</TableCell>
-        <TableCell className="whitespace-nowrap">
-          {patient.lastVisit ? new Date(patient.lastVisit).toLocaleDateString('tr-TR') : <span className="text-gray-500">-</span>}
+        <TableCell className="whitespace-nowrap text-muted-foreground">
+          {patient.lastVisit ? new Date(patient.lastVisit).toLocaleDateString('tr-TR') : '—'}
         </TableCell>
-        <TableCell className="whitespace-nowrap">
-          {patient.nextAppointment ? new Date(patient.nextAppointment).toLocaleDateString('tr-TR') : <span className="text-gray-500">-</span>}
+        <TableCell className="whitespace-nowrap text-muted-foreground">
+          {patient.nextAppointment ? new Date(patient.nextAppointment).toLocaleDateString('tr-TR') : '—'}
         </TableCell>
-        <TableCell className="whitespace-nowrap">
-          <span className={patient.primary_cardiologist ? "text-cyan-700 font-semibold" : "text-red-600 font-bold"}>{assignedDisplay}</span>
-        </TableCell>
-        <TableCell className="whitespace-nowrap">
-          {deadlineInfo ? (
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${deadlineInfo.isOverdue ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'}`}>
-              <AlertTriangle className="w-3 h-3" />
-              {deadlineInfo.short}
-            </span>
-          ) : (
-            <span className="text-gray-500">-</span>
-          )}
-        </TableCell>
-        <TableCell className="whitespace-nowrap">
-          <div className="flex items-center gap-2">
-            <Link to={`/patients/${detailParam}`}>
-              <Button variant="outline" size="sm" className="rounded-lg">View Profile</Button>
-            </Link>
-            {sectionType === 'consulting' && (
-              patient.assignmentStatus === 'Pending' ? (
-                <>
-                  <Button
-                    onClick={() => handleApprovePatientDirect(patient)}
-                    size="sm"
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg"
-                  >
-                    Approve
-                  </Button>
-                  <Button
-                    onClick={() => handleRejectPatientDirect(patient)}
-                    variant="destructive"
-                    size="sm"
-                    className="rounded-lg"
-                  >
-                    Reject
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  onClick={() => handleReturnToCardiologist(patient)}
-                  disabled={isReturning}
-                  size="sm"
-                  className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white rounded-lg"
-                >
-                  {isReturning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowLeftRight className="w-3.5 h-3.5" />}
-                </Button>
-              )
-            )}
+        <TableCell className="whitespace-nowrap text-right">
+          <div className="flex items-center justify-end gap-1.5">
+            <Button asChild variant="ghost" size="sm" className="h-8 text-primary hover:text-primary">
+              <Link to={`/patients/${detailParam}`}>Open</Link>
+            </Button>
+            {sectionType === 'consulting' && renderConsultingActions(patient, true)}
           </div>
         </TableCell>
       </TableRow>
     );
   };
 
+  const SortHead = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+    <TableHead className={className}>{children}</TableHead>
+  );
+
   const renderPatientTable = (patients: StrapiPatient[], sectionType: 'primary' | 'consulting', emptyLabel: string) => {
     if (patients.length === 0) {
-      return (
-        <div className="bg-white/70 rounded-2xl p-6 text-gray-500 text-center">
-          {emptyLabel}
+      return <div className="panel px-4 py-6 text-center text-sm text-muted-foreground">{emptyLabel}</div>;
+    }
+    const nameSort = sortBy === "Sort by: A-Z" ? "ascending" : sortBy === "Sort by: Z-A" ? "descending" : "none";
+    return (
+      <>
+        <div className="panel hidden overflow-hidden md:block">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead aria-sort={nameSort as React.AriaAttributes['aria-sort']}>
+                  <button
+                    type="button"
+                    onClick={() => setSortBy(sortBy === "Sort by: A-Z" ? "Sort by: Z-A" : "Sort by: A-Z")}
+                    className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-foreground"
+                  >
+                    Patient
+                    {nameSort === "ascending" ? <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      : nameSort === "descending" ? <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      : <ArrowUpDown className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />}
+                  </button>
+                </TableHead>
+                <SortHead>ID</SortHead>
+                <SortHead className="text-right">Age</SortHead>
+                <SortHead>Status</SortHead>
+                <SortHead>Report deadline</SortHead>
+                <SortHead>Cardiologist</SortHead>
+                <SortHead>Last visit</SortHead>
+                <SortHead>Next appt.</SortHead>
+                <SortHead className="text-right"><span className="sr-only">Actions</span></SortHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {patients.map((patient) => renderPatientRow(patient, sectionType))}
+            </TableBody>
+          </Table>
         </div>
-      );
+        {/* Phones always get cards: the table needs ~1000px. */}
+        <div className="grid grid-cols-1 gap-3 md:hidden">
+          {patients.map((patient) => renderPatientCard(patient, sectionType))}
+        </div>
+      </>
+    );
+  };
+
+  const renderSection = (patients: StrapiPatient[], sectionType: 'primary' | 'consulting', emptyLabel: string) => {
+    if (viewMode === 'list') return renderPatientTable(patients, sectionType, emptyLabel);
+    if (patients.length === 0) {
+      return <div className="panel px-4 py-6 text-center text-sm text-muted-foreground">{emptyLabel}</div>;
     }
     return (
-      <div className="glass-card rounded-2xl overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Patient</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Age</TableHead>
-              <TableHead>Last Visit</TableHead>
-              <TableHead>Next Appointment</TableHead>
-              <TableHead>Primary Cardiologist</TableHead>
-              <TableHead>Report Deadline</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {patients.map((patient) => renderPatientRow(patient, sectionType))}
-          </TableBody>
-        </Table>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {patients.map((patient) => renderPatientCard(patient, sectionType))}
       </div>
     );
   };
 
+  const pendingConsulting = filteredConsulting.filter(p => p.assignmentStatus === 'Pending');
+  const approvedConsulting = filteredConsulting.filter(p => p.assignmentStatus === 'Approved');
+  const selectClass = "h-9 rounded-md border border-input bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const roleLabel = currentUser?.role === 'NuclearMedicine' ? 'Nuclear Medicine' : currentUser?.role;
+
   return (
     <Layout>
-      <div className="p-4 sm:p-6" style={{zIndex:10, position:'relative'}}>
+      <div className="space-y-5">
         {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <div className="page-title">
-             <h1 className="text-2xl sm:text-3xl font-bold" style={{ color: '#056a75' }}>
-               Patient List
-             </h1>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Patients</h1>
+            <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+              {loading ? 'Loading…' : isCardiologist
+                ? `${totalCount} patient${totalCount !== 1 ? 's' : ''} (${filteredPrimary.length} primary, ${filteredConsulting.length} assigned)`
+                : `${totalCount} referred patient${totalCount !== 1 ? 's' : ''}`}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={handleExcelExport} disabled={exporting || loading} variant="outline" className="h-9">
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+              {exporting ? 'Exporting…' : 'Excel export'}
+            </Button>
+            {isCardiologist && (
+              <Button asChild className="h-9 hover:bg-primary-hover">
+                <Link to="/patients/register"><Plus className="h-4 w-4" /> Add patient</Link>
+              </Button>
+            )}
           </div>
         </div>
 
-        {/* Role info banner for specialists */}
+        {/* Role info for specialists */}
         {isSpecialist && !loading && !error && (
-          <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 rounded-2xl p-4 mb-4 flex items-start gap-3">
-            <CheckCircle className="w-5 h-5 text-purple-500 mt-0.5 flex-shrink-0" />
-            <div>
-              <p className="text-sm font-semibold text-purple-900">
-                {currentUser?.role === 'NuclearMedicine' ? 'Nuclear Medicine' : currentUser?.role} Specialist View
-              </p>
-              <p className="text-xs text-purple-700 mt-1">
-                Below are patients referred to you for specialist review. After entering your findings, use "Return to Cardiologist" to send the patient back to the primary cardiologist.
-              </p>
+          <div className="panel flex items-start gap-3 px-4 py-3">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <p className="text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">{roleLabel} specialist view.</span>{' '}
+              Patients referred to you for review. After entering your findings, use "Return to Cardiologist" to send the patient back.
+            </p>
+          </div>
+        )}
+
+        {/* Toolbar: search + filters + view in one row */}
+        {!error && (
+          <div className="flex flex-col gap-2 md:flex-row md:items-center">
+            <div className="relative w-full md:max-w-xs">
+              <label htmlFor="patient-search" className="sr-only">Search patients</label>
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                id="patient-search"
+                type="search"
+                placeholder="Name, ID, phone or e-mail"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="h-9 bg-card pl-8"
+              />
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="patient-status-filter">Status</label>
+              <select id="patient-status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={selectClass}>
+                <option>All Statuses</option>
+                <option>New</option>
+                <option>Diagnostic Process</option>
+                <option>Follow Up</option>
+                <option>Amyloidosis was ruled out</option>
+                <option>Archived</option>
+              </select>
+              <label className="sr-only" htmlFor="patient-sort">Sort</label>
+              <select id="patient-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className={selectClass}>
+                <option>Sort by: A-Z</option>
+                <option>Sort by: Z-A</option>
+                <option>Sort by: Date</option>
+              </select>
+            </div>
+            <ToggleGroup
+              type="single"
+              value={viewMode}
+              onValueChange={handleViewModeChange}
+              className="hidden h-9 rounded-md border border-input bg-card p-0.5 md:ml-auto md:flex"
+              aria-label="View"
+            >
+              <ToggleGroupItem value="list" aria-label="Table view" className="h-7 gap-1.5 rounded px-2.5 text-sm data-[state=on]:bg-primary-soft data-[state=on]:text-primary">
+                <ListIcon className="h-4 w-4" /> Table
+              </ToggleGroupItem>
+              <ToggleGroupItem value="card" aria-label="Card view" className="h-7 gap-1.5 rounded px-2.5 text-sm data-[state=on]:bg-primary-soft data-[state=on]:text-primary">
+                <LayoutGrid className="h-4 w-4" /> Cards
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
         )}
 
         {/* Loading / Error */}
         {loading && (
-          <div className="bg-white/70 rounded-2xl p-8 text-gray-800 mb-4 flex items-center justify-center gap-3">
-            <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-            Loading your patients...
+          <div className="panel space-y-px p-2" aria-busy="true" aria-label="Loading your patients">
+            {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
           </div>
         )}
         {!loading && error && (
-          <div className="bg-red-500/20 border border-red-500/30 rounded-2xl p-4 text-red-900 mb-4">
-            {error}
-          </div>
-        )}
-
-        {/* Controls */}
-        {!loading && !error && (
-          <div className="glass-card mb-6 p-4">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-              <div className="relative w-full lg:w-80">
-                <Input
-                  type="text"
-                  placeholder="Search patients..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full h-11 pl-10 rounded-xl bg-white/50 border-gray-200 focus:bg-white transition-colors"
-                />
-                <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
-                  <span className="text-gray-500">🔍</span>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row w-full lg:w-auto space-y-2 sm:space-y-0 sm:space-x-4">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="h-11 px-4 rounded-xl bg-white/50 border border-gray-200 focus:bg-white transition-colors w-full sm:w-auto outline-none"
-                >
-                  <option>Sort by: A-Z</option>
-                  <option>Sort by: Z-A</option>
-                  <option>Sort by: Date</option>
-                </select>
-
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="h-11 px-4 rounded-xl bg-white/50 border border-gray-200 focus:bg-white transition-colors w-full sm:w-auto outline-none"
-                >
-                  <option>All Statuses</option>
-                  <option>New</option>
-                  <option>Diagnostic Process</option>
-                  <option>Follow Up</option>
-                  <option>Amyloidosis was ruled out</option>
-                  <option>Archived</option>
-                </select>
-
-              <Button
-                onClick={handleExcelExport}
-                disabled={exporting}
-                className="h-12 bg-green-700 hover:bg-green-800 text-white rounded-xl px-6 w-full sm:w-auto font-semibold shadow-sm transition-all"
-              >
-                {exporting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Exporting...
-                  </>
-                ) : (
-                  <>
-                    <FileSpreadsheet className="mr-2 h-4 w-4" />
-                    Excel Export
-                  </>
-                )}
-              </Button>
-
-              {/* Add Patient - only for Cardiologists */}
-              {isCardiologist && (
-                <Link to="/patients/register" className="w-full sm:w-auto">
-                  <Button className="h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-6 w-full sm:w-auto">
-                    <span className="mr-2">⊕</span> Add Patient
-                  </Button>
-                </Link>
-              )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* View switch */}
-        {!loading && !error && (
-          <div className="flex justify-start mb-6">
-            <ToggleGroup
-              type="single"
-              value={viewMode}
-              onValueChange={handleViewModeChange}
-              className="bg-white/50 border border-gray-200 rounded-xl p-1"
-            >
-              <ToggleGroupItem value="card" aria-label="Card View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#077580] data-[state=on]:text-white">
-                <LayoutGrid className="w-4 h-4" /> Card View
-              </ToggleGroupItem>
-              <ToggleGroupItem value="list" aria-label="List View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#077580] data-[state=on]:text-white">
-                <ListIcon className="w-4 h-4" /> List View
-              </ToggleGroupItem>
-            </ToggleGroup>
+          <div className="rounded-lg border border-status-overdue-border bg-status-overdue-bg px-4 py-3 text-sm text-status-overdue" role="alert">
+            Patients could not be loaded: {error}
           </div>
         )}
 
@@ -701,139 +646,49 @@ const PatientList = () => {
           <>
             {/* My Patients Section - only for Cardiologists */}
             {isCardiologist && (
-              <div className="mb-8">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 shadow-sm">
-                    <Users className="w-6 h-6 text-blue-600" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
-                      My Patients
-                    </h2>
-                    <p className="text-sm text-gray-500">
-                      Patients I follow as primary cardiologist ({filteredPrimary.length})
-                    </p>
-                  </div>
+              <section aria-labelledby="my-patients-title" className="space-y-3">
+                <div className="flex items-baseline gap-2">
+                  <h2 id="my-patients-title" className="text-base font-semibold text-foreground">My patients</h2>
+                  <span className="text-sm text-muted-foreground tabular-nums">{filteredPrimary.length} · primary cardiologist</span>
                 </div>
-
-                {viewMode === 'list' ? (
-                  renderPatientTable(filteredPrimary, 'primary', 'No patients found in this section.')
-                ) : filteredPrimary.length === 0 ? (
-                  <div className="bg-white/70 rounded-2xl p-6 text-gray-500 text-center">
-                    No patients found in this section.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
-                    {filteredPrimary.map((patient) => renderPatientCard(patient, 'primary'))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Divider - only for Cardiologists who have both sections */}
-            {isCardiologist && (
-              <div className="relative my-8">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t-2 border-gray-200"></div>
-                </div>
-                <div className="relative flex justify-center">
-                  <span className="bg-gradient-to-r from-gray-50 via-gray-100 to-gray-50 px-4 text-sm text-gray-500 font-medium">
-                    ● ● ●
-                  </span>
-                </div>
-              </div>
+                {renderSection(filteredPrimary, 'primary', 'No patients match the current search and filters.')}
+              </section>
             )}
 
             {/* Assigned to Me Section */}
-            <div className="mb-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className={`flex items-center justify-center w-10 h-10 rounded-xl ${isSpecialist ? 'bg-purple-100' : 'bg-orange-100'}`}>
-                  <UserCheck className={`w-5 h-5 ${isSpecialist ? 'text-purple-600' : 'text-orange-600'}`} />
-                </div>
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
-                    {isSpecialist ? 'Patients Referred to Me' : 'Assigned to Me'}
-                  </h2>
-                  <p className="text-sm text-gray-500">
-                    {isSpecialist
-                      ? `Patients awaiting my ${currentUser?.role === 'NuclearMedicine' ? 'Nuclear Medicine' : currentUser?.role} review (${filteredConsulting.length})`
-                      : `Patients assigned to me as specialist (${filteredConsulting.length})`
-                    }
-                  </p>
-                </div>
+            <section aria-labelledby="assigned-title" className="space-y-3 pt-2">
+              <div className="flex items-baseline gap-2">
+                <h2 id="assigned-title" className="text-base font-semibold text-foreground">
+                  {isSpecialist ? 'Referred to me' : 'Assigned to me'}
+                </h2>
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {filteredConsulting.length} · {isSpecialist ? `awaiting ${roleLabel} review` : 'as specialist'}
+                </span>
               </div>
 
               {filteredConsulting.length === 0 ? (
-                <div className="bg-white/70 rounded-2xl p-6 text-gray-500 text-center">
-                  {isSpecialist
-                    ? "No patients currently referred to you."
-                    : "No assigned patients found."
-                  }
+                <div className="panel px-4 py-6 text-center text-sm text-muted-foreground">
+                  {isSpecialist ? "No patients currently referred to you." : "No assigned patients found."}
                 </div>
               ) : (
-                <div className="space-y-8">
-                  {/* Pending Approval Section */}
-                  <div>
-                    <h3 className="text-md font-semibold text-slate-500 mb-3 flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-amber-500" />
-                      Pending Approval ({filteredConsulting.filter(p => p.assignmentStatus === 'Pending').length})
+                <div className="space-y-5">
+                  <div className="space-y-2">
+                    <h3 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                      <Clock className="h-4 w-4 text-status-due" aria-hidden="true" />
+                      Pending approval <span className="tabular-nums">({pendingConsulting.length})</span>
                     </h3>
-                    {viewMode === 'list' ? (
-                      renderPatientTable(
-                        filteredConsulting.filter(p => p.assignmentStatus === 'Pending'),
-                        'consulting',
-                        'No pending patient approvals.'
-                      )
-                    ) : filteredConsulting.filter(p => p.assignmentStatus === 'Pending').length === 0 ? (
-                      <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-4 text-slate-500 text-sm text-center">
-                        No pending patient approvals.
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
-                        {filteredConsulting
-                          .filter(p => p.assignmentStatus === 'Pending')
-                          .map((patient) => renderPatientCard(patient, 'consulting'))}
-                      </div>
-                    )}
+                    {renderSection(pendingConsulting, 'consulting', 'No pending patient approvals.')}
                   </div>
-
-                  {/* Approved Patients Section */}
-                  <div>
-                    <h3 className="text-md font-semibold text-slate-500 mb-3 flex items-center gap-1.5">
-                      <CheckCircle className="w-4 h-4 text-emerald-500" />
-                      Approved Patients ({filteredConsulting.filter(p => p.assignmentStatus === 'Approved').length})
+                  <div className="space-y-2">
+                    <h3 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                      <CheckCircle className="h-4 w-4 text-status-ok" aria-hidden="true" />
+                      Approved <span className="tabular-nums">({approvedConsulting.length})</span>
                     </h3>
-                    {viewMode === 'list' ? (
-                      renderPatientTable(
-                        filteredConsulting.filter(p => p.assignmentStatus === 'Approved'),
-                        'consulting',
-                        'No approved patients in your list.'
-                      )
-                    ) : filteredConsulting.filter(p => p.assignmentStatus === 'Approved').length === 0 ? (
-                      <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-4 text-slate-500 text-sm text-center">
-                        No approved patients in your list.
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
-                        {filteredConsulting
-                          .filter(p => p.assignmentStatus === 'Approved')
-                          .map((patient) => renderPatientCard(patient, 'consulting'))}
-                      </div>
-                    )}
+                    {renderSection(approvedConsulting, 'consulting', 'No approved patients in your list.')}
                   </div>
                 </div>
               )}
-            </div>
-
-            {/* Summary */}
-            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-4">
-              <span className="text-gray-600 text-sm sm:text-base">
-                {isCardiologist
-                  ? `Showing ${totalCount} patient${totalCount !== 1 ? 's' : ''} total (${filteredPrimary.length} primary, ${filteredConsulting.length} assigned)`
-                  : `Showing ${totalCount} referred patient${totalCount !== 1 ? 's' : ''}`
-                }
-              </span>
-            </div>
+            </section>
           </>
         )}
       </div>

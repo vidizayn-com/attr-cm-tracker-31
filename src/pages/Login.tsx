@@ -97,7 +97,7 @@ const Login = () => {
               <Button
                 onClick={handleSendOtp}
                 disabled={isLoading}
-                className="w-full h-12 bg-gradient-to-r from-[#077580] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all"
+                className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary hover:to-primary-hover text-white text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all"
               >
                 {isLoading ? "Sending..." : "Send Verification Code"}
               </Button>
@@ -126,7 +126,7 @@ const Login = () => {
                   <p className="text-xs text-gray-500 cursor-pointer hover:underline hover:text-gray-700" onClick={() => setStep('email')}>
                     ← Change email
                   </p>
-                  <p className="text-xs text-gray-500 cursor-pointer hover:underline hover:text-[#077580]" onClick={handleSendOtp}>
+                  <p className="text-xs text-gray-500 cursor-pointer hover:underline hover:text-primary" onClick={handleSendOtp}>
                     Resend code
                   </p>
                 </div>
@@ -135,7 +135,7 @@ const Login = () => {
               <Button
                 onClick={handleVerify}
                 disabled={isLoading}
-                className="w-full h-12 bg-gradient-to-r from-[#077580] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all"
+                className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary hover:to-primary-hover text-white text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all"
               >
                 {isLoading ? "Verifying..." : "Verify & Login"}
               </Button>
@@ -146,7 +146,7 @@ const Login = () => {
           <div className="text-center mt-6">
             <p className="text-gray-600 text-sm sm:text-base">
               Need assistance? Please contact{' '}
-              <a href="mailto:info@attrnavigator.com" className="text-[#077580] hover:underline font-medium">
+              <a href="mailto:info@attrnavigator.com" className="text-primary hover:underline font-medium">
                 info@attrnavigator.com
               </a>
             </p>

@@ -39,7 +39,7 @@ const ReportDetails = () => {
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="text-2xl sm:text-4xl font-bold" style={{ color: '#077580' }}>
+          <h1 className="text-2xl sm:text-4xl font-bold" style={{ color: 'hsl(var(--foreground))' }}>
             Report Details
           </h1>
         </div>

@@ -83,7 +83,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
       <DialogContent className="sm:max-w-md bg-white rounded-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#077580] to-[#06767f] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary flex items-center justify-center">
               <UserPlus className="w-4 h-4 text-white" />
             </div>
             Invite New Member
@@ -161,7 +161,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
               <Button
                 onClick={handleSend}
                 disabled={sending}
-                className="flex-1 h-10 rounded-xl bg-gradient-to-r from-[#077580] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white shadow-lg shadow-cyan-100"
+                className="flex-1 h-10 rounded-xl bg-gradient-to-r from-primary to-primary hover:from-primary hover:to-primary-hover text-white shadow-lg shadow-cyan-100"
               >
                 {sending ? (
                   <>
@@ -193,7 +193,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
                 href={previewUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm text-[#077580] hover:underline mb-4"
+                className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mb-4"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Preview Email (Dev)
@@ -210,7 +210,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ open, onOpenChange }) => {
               </Button>
               <Button
                 onClick={resetForm}
-                className="flex-1 rounded-xl bg-gradient-to-r from-[#077580] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white"
+                className="flex-1 rounded-xl bg-gradient-to-r from-primary to-primary hover:from-primary hover:to-primary-hover text-white"
               >
                 Invite Another
               </Button>

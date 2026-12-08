@@ -149,7 +149,7 @@ const PatientPool = () => {
       <div className="container mx-auto p-4 sm:p-6" style={{zIndex:10, position:'relative'}}>
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold" style={{ color: '#077580' }}>Patient Pool</h1>
+          <h1 className="text-4xl font-bold" style={{ color: 'hsl(var(--foreground))' }}>Patient Pool</h1>
           <div className="flex items-center space-x-4">
             <Badge variant="secondary" className="text-lg px-4 py-2">
               {loading ? '...' : `${filteredPatients.length} patients waiting`}

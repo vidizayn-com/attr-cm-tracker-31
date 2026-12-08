@@ -845,17 +845,17 @@ const AdminDashboard = () => {
     const { summary, hospitals } = data;
 
     return (
-        <div className="min-h-screen bg-[#f4f9f9] flex relative overflow-hidden font-sans w-full">
+        <div className="min-h-screen bg-[hsl(var(--background))] flex relative overflow-hidden font-sans w-full">
             {/* Ambient background */}
-            <div className="ambient-shape shape-1" style={{ top: '-10%', right: '-5%', background: '#077580', width: '600px', height: '600px' }}></div>
-            <div className="ambient-shape shape-2" style={{ bottom: '-10%', left: '-5%', background: '#6366f1', opacity: 0.15 }}></div>
+            <div className="ambient-shape shape-1" style={{ top: '-10%', right: '-5%', background: 'hsl(var(--primary))', width: '600px', height: '600px' }}></div>
+            <div className="ambient-shape shape-2" style={{ bottom: '-10%', left: '-5%', background: 'hsl(240 5% 26%)', opacity: 0.15 }}></div>
 
             {/* Sidebar - Desktop */}
             <aside className="hidden lg:flex flex-col w-64 bg-white/80 backdrop-blur-md border-r border-slate-200/60 p-6 z-20 shrink-0 h-screen sticky top-0 justify-between">
                 <div className="flex flex-col gap-8">
                     {/* Brand */}
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#077580] to-teal-600 flex items-center justify-center text-white shadow-md">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-teal-600 flex items-center justify-center text-white shadow-md">
                             <Shield className="w-5 h-5" />
                         </div>
                         <div>
@@ -875,7 +875,7 @@ const AdminDashboard = () => {
                                     onClick={() => setActiveTab(item.id)}
                                     className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium text-sm text-left ${
                                         isActive 
-                                            ? 'bg-gradient-to-r from-[#077580] to-teal-500 text-white shadow-md' 
+                                            ? 'bg-gradient-to-r from-primary to-teal-500 text-white shadow-md' 
                                             : 'text-slate-600 hover:bg-slate-100/60 hover:text-slate-800'
                                     }`}
                                 >
@@ -909,7 +909,7 @@ const AdminDashboard = () => {
                         <div className="flex flex-col gap-8">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#077580] to-teal-600 flex items-center justify-center text-white shadow-sm">
+                                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-teal-600 flex items-center justify-center text-white shadow-sm">
                                         <Shield className="w-4 h-4" />
                                     </div>
                                     <span className="font-bold text-slate-800">Control Panel</span>
@@ -935,7 +935,7 @@ const AdminDashboard = () => {
                                             }}
                                             className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium text-sm text-left ${
                                                 isActive 
-                                                    ? 'bg-gradient-to-r from-[#077580] to-teal-500 text-white shadow-md' 
+                                                    ? 'bg-gradient-to-r from-primary to-teal-500 text-white shadow-md' 
                                                     : 'text-slate-600 hover:bg-slate-100/60 hover:text-slate-800'
                                             }`}
                                         >
@@ -980,7 +980,7 @@ const AdminDashboard = () => {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <Button variant="outline" size="sm" onClick={loadDashboard} className="rounded-xl border-slate-200 text-slate-600 hover:text-[#077580] hover:bg-slate-50 transition-all shadow-sm h-10 px-4">
+                        <Button variant="outline" size="sm" onClick={loadDashboard} className="rounded-xl border-slate-200 text-slate-600 hover:text-primary hover:bg-slate-50 transition-all shadow-sm h-10 px-4">
                             <RefreshCw className="w-4 h-4 mr-2" /> Refresh
                         </Button>
                     </div>
@@ -1033,7 +1033,7 @@ const AdminDashboard = () => {
                                 <CardHeader className="pb-2">
                                     <div className="flex items-center justify-between">
                                         <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
-                                            <Building2 className="w-5 h-5 text-[#077580]" />
+                                            <Building2 className="w-5 h-5 text-primary" />
                                             {h.name}
                                         </CardTitle>
                                     </div>
@@ -1042,7 +1042,7 @@ const AdminDashboard = () => {
                                 <CardContent>
                                     <div className="grid grid-cols-3 gap-3 mb-4 mt-2">
                                         <div className="bg-white/50 border border-slate-200/50 rounded-xl p-3 text-center shadow-sm">
-                                            <p className="text-2xl font-bold text-[#077580]">{h.doctorCount}</p>
+                                            <p className="text-2xl font-bold text-primary">{h.doctorCount}</p>
                                             <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wide">Doctors</p>
                                         </div>
                                         <div className="bg-white/50 border border-slate-200/50 rounded-xl p-3 text-center shadow-sm">
@@ -1090,7 +1090,7 @@ const AdminDashboard = () => {
                             </CardTitle>
                             <Dialog open={showHospitalForm} onOpenChange={setShowHospitalForm}>
                                 <DialogTrigger asChild>
-                                    <Button size="sm" className="bg-gradient-to-r from-[#077580] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white rounded-xl shadow-md">
+                                    <Button size="sm" className="bg-gradient-to-r from-primary to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white rounded-xl shadow-md">
                                         <Plus className="w-4 h-4 mr-1" /> Add Hospital
                                     </Button>
                                 </DialogTrigger>
@@ -1199,7 +1199,7 @@ const AdminDashboard = () => {
                                 </div>
                                 <Dialog open={showDoctorForm} onOpenChange={setShowDoctorForm}>
                                     <DialogTrigger asChild>
-                                        <Button size="sm" className="h-10 bg-gradient-to-r from-[#077580] to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white rounded-xl shadow-md whitespace-nowrap">
+                                        <Button size="sm" className="h-10 bg-gradient-to-r from-primary to-teal-500 hover:from-teal-600 hover:to-teal-600 text-white rounded-xl shadow-md whitespace-nowrap">
                                             <Plus className="w-4 h-4 mr-1" /> Add Doctor
                                         </Button>
                                     </DialogTrigger>

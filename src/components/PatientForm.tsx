@@ -1,4 +1,5 @@
 import React from 'react';
+import { User, ClipboardList, HeartPulse, Microscope, FileCheck2, TriangleAlert, CalendarClock, Pill } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -137,10 +138,10 @@ const PatientForm: React.FC<PatientFormProps> = ({
   return (
     <div className="space-y-6">
       {/* 1. Patient Information */}
-      <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
+      <Card className="bg-card rounded-lg border border-border shadow-none">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
-            <span className="text-xl sm:text-2xl">👤</span>
+          <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <User className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
             <span>Patient Information</span>
           </CardTitle>
         </CardHeader>
@@ -193,7 +194,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
               <label className="block text-gray-700 font-semibold mb-2 text-sm sm:text-base flex items-center justify-between">
                 <span>Date of Birth <span className="text-red-600">*</span></span>
                 {calculatedAge !== null && (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-cyan-100 text-[#077580] border border-cyan-200">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-cyan-100 text-primary border border-cyan-200">
                     Age: {calculatedAge}
                   </span>
                 )}
@@ -376,10 +377,10 @@ const PatientForm: React.FC<PatientFormProps> = ({
       </Card>
 
       {/* 2. Clinical Findings */}
-      <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
+      <Card className="bg-card rounded-lg border border-border shadow-none">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
-            <span className="text-xl sm:text-2xl">📋</span>
+          <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <ClipboardList className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
             <span>Clinical Findings</span>
           </CardTitle>
         </CardHeader>
@@ -510,7 +511,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                 <span className="font-semibold text-sm sm:text-base">Age &gt;= 65</span>
               </div>
               {calculatedAge !== null && (
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-[#056a75] border border-teal-200">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-primary-hover border border-teal-200">
                   Calculated Age: {calculatedAge}
                 </span>
               )}
@@ -530,10 +531,10 @@ const PatientForm: React.FC<PatientFormProps> = ({
       </Card>
 
       {/* 3. Echocardiography Findings (Cardiology) */}
-      <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
+      <Card className="bg-card rounded-lg border border-border shadow-none">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
-            <span className="text-xl sm:text-2xl">🫀</span>
+          <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <HeartPulse className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
             <span>Echocardiography Findings (Cardiology)</span>
           </CardTitle>
         </CardHeader>
@@ -603,10 +604,10 @@ const PatientForm: React.FC<PatientFormProps> = ({
       </Card>
 
       {/* 4. Additional Specialty Findings */}
-      <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
+      <Card className="bg-card rounded-lg border border-border shadow-none">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
-            <span className="text-xl sm:text-2xl">🔬</span>
+          <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <Microscope className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
             <span>Other Specialty Findings</span>
           </CardTitle>
         </CardHeader>
@@ -767,10 +768,10 @@ const PatientForm: React.FC<PatientFormProps> = ({
       </Card>
 
       {/* 4b. Report Criteria (SUT 4.2.70) — the values the PDF report is checked against */}
-      <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
+      <Card className="bg-card rounded-lg border border-border shadow-none">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
-            <span className="text-xl sm:text-2xl">📑</span>
+          <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <FileCheck2 className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
             <span>Report Criteria (SUT 4.2.70)</span>
           </CardTitle>
           <p className="text-xs text-slate-500 mt-1">
@@ -863,10 +864,10 @@ const PatientForm: React.FC<PatientFormProps> = ({
       </Card>
 
       {/* 5. Red Flag Symptoms */}
-      <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
+      <Card className="bg-card rounded-lg border border-border shadow-none">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
-            <span className="text-xl sm:text-2xl">⚠️</span>
+          <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <TriangleAlert className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
             <span>Red Flag Symptoms</span>
           </CardTitle>
         </CardHeader>
@@ -1009,10 +1010,10 @@ const PatientForm: React.FC<PatientFormProps> = ({
           all clinical data entry, not before it, so the patient's own data is
           captured first. */}
       {showReportDates && (
-        <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
+        <Card className="bg-card rounded-lg border border-border shadow-none">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
-              <span className="text-xl sm:text-2xl">📅</span>
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <CalendarClock className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
               <span>Report Deadlines</span>
             </CardTitle>
           </CardHeader>
@@ -1050,10 +1051,10 @@ const PatientForm: React.FC<PatientFormProps> = ({
 
       {/* 6b. Treatment Follow-Up (when showReportDates is enabled) */}
       {showReportDates && (
-        <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
+        <Card className="bg-card rounded-lg border border-border shadow-none">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
-              <span className="text-xl sm:text-2xl">💊</span>
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <Pill className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
               <span>Treatment Follow-Up</span>
             </CardTitle>
           </CardHeader>
@@ -1096,7 +1097,7 @@ const PatientForm: React.FC<PatientFormProps> = ({
                   Current Treatment Month:
                   <FieldTooltip text="Calculated automatically from Treatment Start Date. Not editable." />
                 </span>
-                <span className="text-sm font-bold text-[#077580]">Month {currentTreatmentMonth}</span>
+                <span className="text-sm font-bold text-primary">Month {currentTreatmentMonth}</span>
               </div>
             )}
           </CardContent>
@@ -1107,10 +1108,10 @@ const PatientForm: React.FC<PatientFormProps> = ({
           a free-text wrap-up filled in after the structured clinical data
           above, not in the middle of it. */}
       {showReportDates && (
-        <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
+        <Card className="bg-card rounded-lg border border-border shadow-none">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
-              <span className="text-xl sm:text-2xl">💊</span>
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <Pill className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
               <span>Treatment Details</span>
             </CardTitle>
           </CardHeader>

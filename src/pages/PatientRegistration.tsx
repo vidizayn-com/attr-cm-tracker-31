@@ -137,7 +137,7 @@ const PatientRegistration = () => {
       <div className="container mx-auto p-4 sm:p-6">
         {/* Header */}
         <div className="mb-6 sm:mb-8">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-center sm:text-left" style={{ color: '#077580' }}>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-center sm:text-left" style={{ color: 'hsl(var(--foreground))' }}>
             ATTR-CM Patient Registration
           </h1>
           <p className="mt-2 text-sm text-slate-600 text-center sm:text-left">

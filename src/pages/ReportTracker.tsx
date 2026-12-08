@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StatusChip, type DeadlineKind } from '@/components/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import Layout from '@/components/Layout';
-import { Search, Filter, Calendar, User, FileText, Clock, Loader2, AlertTriangle, CheckCircle, Plus, Activity, LayoutGrid, List as ListIcon, ArrowUp, ArrowDown, ArrowUpDown, Download } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Search, FileText, Loader2, AlertTriangle, Plus, LayoutGrid, List as ListIcon, ArrowUp, ArrowDown, ArrowUpDown, Download } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { strapiGet } from '@/lib/strapiClient';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -300,8 +301,9 @@ const ReportTracker = () => {
   });
 
   const [viewMode, setViewMode] = useState<'card' | 'list'>(() => {
-    if (typeof window === 'undefined') return 'card';
-    return sessionStorage.getItem(VIEW_MODE_SESSION_KEY) === 'list' ? 'list' : 'card';
+    // Redesign preview: the urgency-sorted table is the default; a remembered "card" choice still wins.
+    if (typeof window === 'undefined') return 'list';
+    return sessionStorage.getItem(VIEW_MODE_SESSION_KEY) === 'card' ? 'card' : 'list';
   });
 
   const handleViewModeChange = (value: string) => {
@@ -328,7 +330,11 @@ const ReportTracker = () => {
   };
 
   const sortedReports = useMemo(() => {
-    if (!sortKey) return filteredReports;
+    // Default order is urgency: most overdue first, then nearest deadline; patients with no deadline last.
+    if (!sortKey) {
+      const urgency = (r: (typeof filteredReports)[number]) => (r.hasDeadline ? r.diffDays : Number.POSITIVE_INFINITY);
+      return [...filteredReports].sort((a, b) => urgency(a) - urgency(b) || a.patientName.localeCompare(b.patientName));
+    }
 
     const compare = (a: (typeof filteredReports)[number], b: (typeof filteredReports)[number]): number => {
       switch (sortKey) {
@@ -404,38 +410,30 @@ const ReportTracker = () => {
 
   const SortableHead = ({ sortKeyName, children, className }: { sortKeyName: SortKey; children: React.ReactNode; className?: string }) => (
     <TableHead
-      className={`cursor-pointer select-none whitespace-nowrap hover:text-slate-900 ${className || ''}`}
-      onClick={() => handleSort(sortKeyName)}
+      className={`whitespace-nowrap ${className || ''}`}
+      aria-sort={sortKey === sortKeyName ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
     >
-      <span className="inline-flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => handleSort(sortKeyName)}
+        className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-foreground"
+      >
         {children}
         {sortKey === sortKeyName ? (
-          sortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />
+          sortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
         ) : (
-          <ArrowUpDown className="w-3.5 h-3.5 text-slate-300" />
+          <ArrowUpDown className="w-3.5 h-3.5 opacity-50" aria-hidden="true" />
         )}
-      </span>
+      </button>
     </TableHead>
   );
 
-  const getStatusBadge = (status: string) => {
-    const styles: Record<string, string> = {
-      'Completed': 'bg-emerald-100 text-emerald-800',
-      'In Progress': 'bg-blue-100 text-blue-800',
-      'Pending': 'bg-amber-100 text-amber-800',
-      'Overdue': 'bg-red-100 text-red-800'
-    };
-    return styles[status] || 'bg-gray-100 text-gray-800';
-  };
+  // Report status → urgency colour. "Pending" without a deadline is the slate "no deadline" state.
+  const reportStatusKind = (r: { status: string; hasDeadline: boolean }): DeadlineKind =>
+    r.status === 'Overdue' ? 'overdue' : r.status === 'Completed' ? 'ok' : r.hasDeadline ? 'due-soon' : 'none';
 
-  const getPriorityBadge = (priority: string) => {
-    const styles: Record<string, string> = {
-      'High': 'bg-red-100 text-red-800 border-red-200',
-      'Mid': 'bg-amber-100 text-amber-800 border-amber-200',
-      'Low': 'bg-emerald-100 text-emerald-800 border-emerald-200'
-    };
-    return styles[priority] || 'bg-gray-100 text-gray-800 border-gray-200';
-  };
+  const treatmentStatusKind = (s: string | null): DeadlineKind =>
+    s === 'Overdue' ? 'overdue' : s === 'Due' ? 'due-soon' : s ? 'ok' : 'none';
 
   const stats = useMemo(() => ({
     total: reports.length,
@@ -450,7 +448,7 @@ const ReportTracker = () => {
   if (userLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="w-8 h-8 animate-spin text-[#077580]" />
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -459,331 +457,225 @@ const ReportTracker = () => {
     return null;
   }
 
+  const selectClass = "h-9 rounded-md border border-input bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+  const renderCard = (report: (typeof sortedReports)[number]) => (
+    <div key={report.id} className="panel flex flex-col p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <button
+            type="button"
+            onClick={() => navigate(`/patients/${report.id}`)}
+            className="block truncate text-left text-[15px] font-semibold text-foreground hover:text-primary hover:underline"
+          >
+            {report.patientName}
+          </button>
+          <div className="mt-0.5 text-xs text-muted-foreground">{report.reportType} · {report.priority} priority</div>
+        </div>
+        <StatusChip kind={reportStatusKind(report)}>
+          {report.hasDeadline ? (report.status === 'Completed' ? 'Up to date' : reportDeadlineText(report.diffDays).label) : 'No deadline set'}
+        </StatusChip>
+      </div>
+
+      <dl className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5 text-sm">
+        <dt className="text-muted-foreground">Assigned to</dt>
+        <dd className="truncate text-right text-foreground">{report.assignedTo}</dd>
+        <dt className="text-muted-foreground">Last report</dt>
+        <dd className="text-right tabular-nums">{report.createdDate}</dd>
+        <dt className="text-muted-foreground">Next due</dt>
+        <dd className={`text-right tabular-nums ${report.diffDays < 0 && report.hasDeadline ? 'font-semibold text-status-overdue' : ''}`}>{report.dueDate}</dd>
+        {report.currentTreatmentMonth !== null && (
+          <>
+            <dt className="text-muted-foreground">Treatment month</dt>
+            <dd className="flex items-center justify-end gap-2 tabular-nums">
+              Month {report.currentTreatmentMonth}
+              <StatusChip kind={treatmentStatusKind(report.treatmentReminderStatus)} icon={false}>{report.treatmentReminderStatus}</StatusChip>
+            </dd>
+            <dt className="text-muted-foreground">{report.treatmentReminderStatus === 'Overdue' ? 'Next (once addressed)' : 'Next reminder'}</dt>
+            <dd className="text-right tabular-nums">{report.nextTreatmentReminderDate}</dd>
+          </>
+        )}
+      </dl>
+
+      {/* Overdue refers to the PAST milestone, never to the next reminder date above. */}
+      {report.currentTreatmentMonth !== null && report.treatmentReminderStatus === 'Overdue' && report.previousTreatmentReminderDate && (
+        <p className="mt-2 rounded-md border border-status-overdue-border bg-status-overdue-bg px-2.5 py-1.5 text-xs text-status-overdue">
+          Treatment reminder overdue since <span className="font-semibold tabular-nums">{report.previousTreatmentReminderDate}</span>
+        </p>
+      )}
+      {/* Month 15 Tafamidis continuation flag; full criteria text lives on Patient Details. */}
+      {report.currentTreatmentMonth === TAFAMIDIS_CONTINUATION_REVIEW_MONTH && (
+        <p className="mt-2 flex items-center gap-1.5 rounded-md border border-status-overdue-border bg-status-overdue-bg px-2.5 py-1.5 text-xs font-medium text-status-overdue">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {TAFAMIDIS_CONTINUATION_WARNING.title} — değerlendirme gerekli
+        </p>
+      )}
+
+      <div className="mt-4 border-t border-border pt-3">
+        <Button onClick={() => navigate(`/patients/${report.id}`)} variant="outline" size="sm" className="w-full">
+          Update report in patient record
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <Layout>
-      <div className="container mx-auto p-4 sm:p-6" style={{zIndex:10, position:'relative'}}>
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8">
-          <div className="page-title">
-            <h1 className="text-2xl sm:text-3xl font-bold" style={{ color: '#056a75' }}>Report Tracker</h1>
-            <p className="text-slate-500 mt-1">Track upcoming and overdue patient diagnosis reports.</p>
+      <div className="space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Report Tracker</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Medication reports renew every 3 months. Most urgent first.</p>
           </div>
-          <Button 
-            style={{ backgroundColor: '#077580' }} 
-            onClick={() => setIsAddModalOpen(true)}
-            className="w-full sm:w-auto rounded-xl text-white font-semibold flex items-center gap-2 shadow-md hover:opacity-90"
-          >
-            <Plus className="w-5 h-5" /> Add Patient for Report Tracking
+          <Button onClick={() => setIsAddModalOpen(true)} className="h-9 hover:bg-primary-hover">
+            <Plus className="h-4 w-4" /> Add patient for tracking
           </Button>
         </div>
 
-        {/* Summary Cards */}
-        <section className="dashboard-grid mb-8">
-            <div className="kpi-row">
-                <div className="glass-card kpi-card">
-                    <div className="kpi-icon blue">
-                        <FileText className="w-6 h-6" />
-                    </div>
-                    <div className="kpi-info">
-                        <h4>Total Follow Up</h4>
-                        <div className="value">{stats.total}</div>
-                    </div>
-                </div>
-
-                <div className="glass-card kpi-card">
-                    <div className="kpi-icon teal">
-                        <CheckCircle className="w-6 h-6" />
-                    </div>
-                    <div className="kpi-info">
-                        <h4>Up to Date</h4>
-                        <div className="value">{stats.completed}</div>
-                    </div>
-                </div>
-
-                <div className="glass-card kpi-card">
-                    <div className="kpi-icon amber">
-                        <Clock className="w-6 h-6" />
-                    </div>
-                    <div className="kpi-info">
-                        <h4>Renewal Soon</h4>
-                        <div className="value">{stats.pending}</div>
-                    </div>
-                </div>
-
-                <div className="glass-card kpi-card">
-                    <div className="kpi-icon rose">
-                        <AlertTriangle className="w-6 h-6" />
-                    </div>
-                    <div className="kpi-info">
-                        <h4>Overdue</h4>
-                        <div className="value" style={{color: '#dc2626'}}>{stats.overdue}</div>
-                    </div>
-                </div>
+        {/* Summary strip */}
+        <div className="panel grid grid-cols-2 gap-px overflow-hidden bg-border lg:grid-cols-4">
+          {[
+            { label: 'Total follow-up', value: stats.total, cls: 'text-foreground' },
+            { label: 'Up to date', value: stats.completed, cls: 'text-foreground' },
+            { label: 'Renewal soon', value: stats.pending, cls: stats.pending ? 'text-status-due' : 'text-foreground' },
+            { label: 'Overdue', value: stats.overdue, cls: stats.overdue ? 'text-status-overdue' : 'text-foreground' },
+          ].map((k) => (
+            <div key={k.label} className="flex flex-col gap-1 bg-card px-4 py-3">
+              <span className="text-[13px] text-muted-foreground">{k.label}</span>
+              {loading ? <Skeleton className="h-7 w-10" /> : <span className={`text-2xl font-semibold leading-tight tabular-nums ${k.cls}`}>{k.value}</span>}
             </div>
-        </section>
+          ))}
+        </div>
 
-        {/* Filters */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
-          <div className="relative w-full lg:w-96">
+        {/* Toolbar */}
+        <div className="flex flex-col gap-2 md:flex-row md:items-center">
+          <div className="relative w-full md:max-w-xs">
+            <label htmlFor="report-search" className="sr-only">Search patients</label>
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
-              type="text"
-              placeholder="Search patients..."
+              id="report-search"
+              type="search"
+              placeholder="Search patients"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-11 pl-10 rounded-xl bg-white/50 border-gray-200 focus:bg-white transition-colors"
+              className="h-9 bg-card pl-8"
             />
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-500" />
           </div>
-
-          <div className="flex flex-col sm:flex-row w-full lg:w-auto space-y-2 sm:space-y-0 sm:space-x-4">
-            <select 
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-11 px-4 rounded-xl bg-white/50 border border-gray-200 focus:bg-white transition-colors w-full sm:w-auto outline-none"
+          <label htmlFor="report-status-filter" className="sr-only">Status and priority</label>
+          <select id="report-status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={selectClass}>
+            <option value="All Statuses">All statuses &amp; priorities</option>
+            <option value="High Priority (≤ 20 Days)">High Priority (≤ 20 Days)</option>
+            <option value="Mid Priority (21-30 Days)">Mid Priority (21-30 Days)</option>
+            <option value="Low Priority (> 30 Days)">Low Priority (&gt; 30 Days)</option>
+            <option value="Completed">Completed</option>
+            <option value="Pending">Pending</option>
+            <option value="Overdue">Overdue</option>
+          </select>
+          <div className="flex items-center gap-2 md:ml-auto">
+            <ToggleGroup
+              type="single"
+              value={viewMode}
+              onValueChange={handleViewModeChange}
+              className="hidden h-9 rounded-md border border-input bg-card p-0.5 md:flex"
+              aria-label="View"
             >
-              <option value="All Statuses">All Statuses & Priorities</option>
-              <option value="High Priority (≤ 20 Days)">High Priority (≤ 20 Days)</option>
-              <option value="Mid Priority (21-30 Days)">Mid Priority (21-30 Days)</option>
-              <option value="Low Priority (> 30 Days)">Low Priority (&gt; 30 Days)</option>
-              <option value="Completed">Completed</option>
-              <option value="Pending">Pending</option>
-              <option value="Overdue">Overdue</option>
-            </select>
+              <ToggleGroupItem value="list" aria-label="Table view" className="h-7 gap-1.5 rounded px-2.5 text-sm data-[state=on]:bg-primary-soft data-[state=on]:text-primary">
+                <ListIcon className="h-4 w-4" /> Table
+              </ToggleGroupItem>
+              <ToggleGroupItem value="card" aria-label="Card view" className="h-7 gap-1.5 rounded px-2.5 text-sm data-[state=on]:bg-primary-soft data-[state=on]:text-primary">
+                <LayoutGrid className="h-4 w-4" /> Cards
+              </ToggleGroupItem>
+            </ToggleGroup>
+            <Button onClick={handleExportToExcel} disabled={exporting || loading} variant="outline" className="h-9">
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              Export to Excel
+            </Button>
           </div>
-        </div>
-
-        {/* View switch + Excel export */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-          <ToggleGroup
-            type="single"
-            value={viewMode}
-            onValueChange={handleViewModeChange}
-            className="bg-white/50 border border-gray-200 rounded-xl p-1"
-          >
-            <ToggleGroupItem value="card" aria-label="Card View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#077580] data-[state=on]:text-white">
-              <LayoutGrid className="w-4 h-4" /> Card View
-            </ToggleGroupItem>
-            <ToggleGroupItem value="list" aria-label="List View" className="rounded-lg px-3 py-1.5 gap-2 data-[state=on]:bg-[#077580] data-[state=on]:text-white">
-              <ListIcon className="w-4 h-4" /> List View
-            </ToggleGroupItem>
-          </ToggleGroup>
-
-          <Button
-            onClick={handleExportToExcel}
-            disabled={exporting || loading}
-            variant="outline"
-            className="rounded-xl border-gray-200 flex items-center gap-2"
-          >
-            {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            Export to Excel
-          </Button>
         </div>
 
         {/* Reports */}
         {loading ? (
-          <div className="flex justify-center items-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-cyan-700" />
+          <div className="panel space-y-px p-2" aria-busy="true" aria-label="Loading reports">
+            {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
           </div>
         ) : filteredReports.length === 0 ? (
-          <div className="text-center py-20 glass-card">
-            <FileText className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900">No reports found</h3>
-            <p className="text-gray-500">No follow up patients match your criteria.</p>
-          </div>
-        ) : viewMode === 'list' ? (
-          <div className="glass-card rounded-2xl overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <SortableHead sortKeyName="patient">Patient</SortableHead>
-                  <SortableHead sortKeyName="patientType">Patient Type</SortableHead>
-                  <SortableHead sortKeyName="treatmentStartDate">Treatment Start Date</SortableHead>
-                  <SortableHead sortKeyName="currentTreatmentMonth">Current Treatment Month</SortableHead>
-                  <SortableHead sortKeyName="nextTreatmentReminder">Next Treatment Reminder</SortableHead>
-                  <SortableHead sortKeyName="treatmentStatus">Treatment Status</SortableHead>
-                  <SortableHead sortKeyName="lastReportDate">Last Report Date</SortableHead>
-                  <SortableHead sortKeyName="nextReportRenewal">Next Report Renewal</SortableHead>
-                  <SortableHead sortKeyName="reportStatus">Report Status</SortableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sortedReports.map((report) => {
-                  const row = formatReportRow(report);
-                  return (
-                    <TableRow
-                      key={row.id}
-                      className="cursor-pointer hover:bg-cyan-50/50"
-                      onClick={() => navigate(`/patients/${row.id}`)}
-                    >
-                      <TableCell className="font-medium text-slate-800 whitespace-nowrap">{row.patient}</TableCell>
-                      <TableCell className="whitespace-nowrap">{row.patientType}</TableCell>
-                      <TableCell className="whitespace-nowrap">{row.treatmentStartDate}</TableCell>
-                      <TableCell className="whitespace-nowrap">{row.currentTreatmentMonth}</TableCell>
-                      <TableCell className="whitespace-nowrap">{row.nextTreatmentReminder}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {row.treatmentStatus === NOT_SET ? (
-                          <span className="text-slate-500">{NOT_SET}</span>
-                        ) : (
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                            row.treatmentStatus === 'Overdue' ? 'bg-red-100 text-red-700' :
-                            row.treatmentStatus === 'Due' ? 'bg-amber-100 text-amber-700' :
-                            'bg-emerald-100 text-emerald-700'
-                          }`}>
-                            {row.treatmentStatus}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">{row.lastReportDate}</TableCell>
-                      <TableCell className="whitespace-nowrap">{row.nextReportRenewal}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusBadge(row.reportStatus)}`}>
-                          {row.reportStatus}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+          <div className="panel flex flex-col items-center gap-2 px-6 py-12 text-center">
+            <FileText className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+            <h3 className="text-sm font-medium text-foreground">No reports found</h3>
+            <p className="max-w-sm text-sm text-muted-foreground">No follow-up patients match the current search and filter. Patients move here after their first report.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
-            {filteredReports.map((report) => (
-              <Card 
-                key={report.id} 
-                className={`glass-card cursor-pointer border-y-0 border-r-0 border-l-4 transition-all duration-300 ${
-                  report.priority === 'High' 
-                    ? "border-l-red-500 bg-red-50/20 hover:bg-red-50/30 shadow-red-50/40 shadow-sm" 
-                    : report.priority === 'Mid' 
-                      ? "border-l-amber-500 bg-amber-50/20 hover:bg-amber-50/30 shadow-amber-50/40 shadow-sm" 
-                      : "border-l-emerald-500 bg-emerald-50/10 hover:bg-white/80"
-                }`}
-                onClick={() => navigate(`/patients/${report.id}`)}
-              >
-                <CardHeader className="pb-4">
-                  <div className="flex justify-between items-start mb-2">
-                    <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 flex items-center gap-2">
-                      <User className="w-5 h-5 text-cyan-700" />
-                      {report.patientName}
-                    </CardTitle>
-                    <div className="flex gap-2">
-                      <span className={`px-2 py-1 rounded-full text-[10px] sm:text-xs font-semibold border ${getPriorityBadge(report.priority)}`}>
-                        {report.priority} Priority
-                      </span>
-                      <span className={`px-3 py-1 rounded-full text-[10px] sm:text-xs font-semibold ${getStatusBadge(report.status)}`}>
-                        {report.status}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 mt-2">
-                    <h3 className="text-sm font-semibold text-slate-700">{report.reportType}</h3>
-                    {report.hasDeadline && report.diffDays <= 20 && report.diffDays >= 0 && (
-                      <span className="flex items-center text-xs text-amber-700 font-medium bg-amber-50 px-2 py-1 rounded-md">
-                        <AlertTriangle className="w-3 h-3 mr-1" />
-                        {reportDeadlineText(report.diffDays).label}
-                      </span>
-                    )}
-                    {!report.hasDeadline && (
-                      <span className="flex items-center text-xs text-amber-700 font-medium bg-amber-50 px-2 py-1 rounded-md">
-                        No deadline set
-                      </span>
-                    )}
-                  </div>
-                </CardHeader>
-                
-                <CardContent className="space-y-3 pt-2">
-                  <div className="flex justify-between items-center text-sm border-b border-gray-100 pb-2">
-                    <div className="flex items-center text-slate-500">
-                        <User className="w-4 h-4 mr-2" />
-                        <span>Assigned to</span>
-                    </div>
-                    <span className="font-medium text-slate-800">{report.assignedTo}</span>
-                  </div>
-                  
-                  <div className="flex justify-between items-center text-sm border-b border-gray-100 pb-2">
-                    <div className="flex items-center text-slate-500">
-                        <Clock className="w-4 h-4 mr-2" />
-                        <span>Last Report</span>
-                    </div>
-                    <span className="font-medium text-slate-800">{report.createdDate}</span>
-                  </div>
-                  
-                  <div className="flex items-center text-sm text-gray-700 border-b border-gray-100 pb-2">
-                    <Calendar className="w-4 h-4 mr-2 text-gray-500" />
-                    <span className="font-medium min-w-[100px]">Next Due:</span>
-                    <span className={report.diffDays < 0 ? "text-red-600 font-semibold" : ""}>{report.dueDate}</span>
-                  </div>
-
-                  {/* Treatment follow-up — a separate concept from the report renewal
-                      status above; only shown once Treatment Start Date is set. */}
-                  {report.currentTreatmentMonth !== null && (
-                    <>
-                      <div className="flex justify-between items-center text-sm border-b border-gray-100 pb-2">
-                        <div className="flex items-center text-slate-500">
-                          <Activity className="w-4 h-4 mr-2" />
-                          <span>Current Treatment Month</span>
-                        </div>
-                        <span className="font-medium text-slate-800 flex items-center gap-2">
-                          Month {report.currentTreatmentMonth}
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                            report.treatmentReminderStatus === 'Overdue' ? 'bg-red-100 text-red-700' :
-                            report.treatmentReminderStatus === 'Due' ? 'bg-amber-100 text-amber-700' :
-                            'bg-emerald-100 text-emerald-700'
-                          }`}>
-                            {report.treatmentReminderStatus}
-                          </span>
-                        </span>
-                      </div>
-
-                      {/* Overdue refers to this PAST milestone, never to
-                          nextTreatmentReminderDate below — shown explicitly so
-                          the Overdue badge above isn't read as applying to the
-                          future date in the row underneath. */}
-                      {report.treatmentReminderStatus === 'Overdue' && report.previousTreatmentReminderDate && (
-                        <div className="flex items-center text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-2 py-1.5">
-                          <Clock className="w-3.5 h-3.5 mr-1.5 flex-shrink-0 text-red-600" />
-                          <span>Overdue since <span className="font-semibold">{report.previousTreatmentReminderDate}</span></span>
-                        </div>
-                      )}
-
-                      <div className="flex items-center text-sm text-gray-700">
-                        <Clock className="w-4 h-4 mr-2 text-gray-500" />
-                        <span className="font-medium min-w-[160px]">
-                          {report.treatmentReminderStatus === 'Overdue' ? 'Next Reminder (once addressed):' : 'Next Treatment Reminder:'}
-                        </span>
-                        <span>{report.nextTreatmentReminderDate}</span>
-                      </div>
-
-                      {/* Compact flag for the Month 15 Tafamidis continuation
-                          warning; full criteria text lives on Patient Details to
-                          avoid repeating a medical text block on every card. */}
-                      {report.currentTreatmentMonth === TAFAMIDIS_CONTINUATION_REVIEW_MONTH && (
-                        <div className="flex items-center text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-2 py-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5 mr-1.5 flex-shrink-0 text-red-600" />
-                          <span>{TAFAMIDIS_CONTINUATION_WARNING.title} — değerlendirme gerekli</span>
-                        </div>
-                      )}
-                    </>
-                  )}
-
-                  <div className="pt-3">
-                    <Button 
-                      onClick={() => navigate(`/patients/${report.id}`)}
-                      variant="outline"
-                      className="w-full bg-white hover:bg-cyan-50 text-gray-700 hover:text-cyan-800 border border-gray-200 rounded-xl"
-                    >
-                      Update Report in Patient Details →
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <>
+            {viewMode === 'list' && (
+              <div className="panel hidden overflow-hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <SortableHead sortKeyName="patient">Patient</SortableHead>
+                      <SortableHead sortKeyName="reportStatus">Report status</SortableHead>
+                      <SortableHead sortKeyName="nextReportRenewal">Next renewal</SortableHead>
+                      <SortableHead sortKeyName="lastReportDate">Last report</SortableHead>
+                      <SortableHead sortKeyName="patientType">Patient type</SortableHead>
+                      <SortableHead sortKeyName="treatmentStartDate">Treatment start</SortableHead>
+                      <SortableHead sortKeyName="currentTreatmentMonth">Month</SortableHead>
+                      <SortableHead sortKeyName="nextTreatmentReminder">Next reminder</SortableHead>
+                      <SortableHead sortKeyName="treatmentStatus">Treatment</SortableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sortedReports.map((report) => {
+                      const row = formatReportRow(report);
+                      return (
+                        <TableRow
+                          key={row.id}
+                          className="cursor-pointer hover:bg-muted/40"
+                          onClick={() => navigate(`/patients/${row.id}`)}
+                        >
+                          <TableCell className="whitespace-nowrap">
+                            <Link
+                              to={`/patients/${row.id}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="font-medium text-foreground hover:text-primary hover:underline"
+                            >
+                              {row.patient}
+                            </Link>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <StatusChip kind={reportStatusKind(report)}>
+                              {report.hasDeadline && report.status !== 'Completed' ? reportDeadlineText(report.diffDays).label : row.reportStatus === 'Completed' ? 'Up to date' : 'No deadline set'}
+                            </StatusChip>
+                          </TableCell>
+                          <TableCell className={`whitespace-nowrap ${report.hasDeadline && report.diffDays < 0 ? 'font-medium text-status-overdue' : ''}`}>{row.nextReportRenewal}</TableCell>
+                          <TableCell className="whitespace-nowrap text-muted-foreground">{row.lastReportDate}</TableCell>
+                          <TableCell className="whitespace-nowrap">{row.patientType === NOT_SET ? <span className="text-muted-foreground">{NOT_SET}</span> : row.patientType}</TableCell>
+                          <TableCell className="whitespace-nowrap text-muted-foreground">{row.treatmentStartDate}</TableCell>
+                          <TableCell className="whitespace-nowrap">{row.currentTreatmentMonth === NOT_SET ? <span className="text-muted-foreground">—</span> : row.currentTreatmentMonth}</TableCell>
+                          <TableCell className="whitespace-nowrap text-muted-foreground">{row.nextTreatmentReminder}</TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {row.treatmentStatus === NOT_SET ? (
+                              <span className="text-muted-foreground">{NOT_SET}</span>
+                            ) : (
+                              <StatusChip kind={treatmentStatusKind(row.treatmentStatus)} icon={false}>{row.treatmentStatus}</StatusChip>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+            {/* Cards: the chosen view on desktop, always on phones */}
+            <div className={`grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3 ${viewMode === 'list' ? 'md:hidden' : ''}`}>
+              {sortedReports.map(renderCard)}
+            </div>
+          </>
         )}
         {/* Add Patient for Report Tracking Dialog */}
         <Dialog open={isAddModalOpen} onOpenChange={(open) => !open && setIsAddModalOpen(false)}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="text-xl font-bold" style={{ color: '#056a75' }}>
+              <DialogTitle className="text-lg font-semibold text-foreground">
                 Add Patient for Report Tracking
               </DialogTitle>
             </DialogHeader>
@@ -799,21 +691,11 @@ const ReportTracker = () => {
               />
 
               {/* Form Actions */}
-              <div className="flex justify-end gap-3 border-t pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-xl border-gray-200"
-                >
+              <div className="flex justify-end gap-2 border-t pt-4">
+                <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={submittingAdd}
-                  style={{ backgroundColor: '#077580' }}
-                  className="rounded-xl text-white font-semibold flex items-center gap-2 hover:opacity-90 disabled:opacity-50"
-                >
+                <Button type="submit" disabled={submittingAdd} className="hover:bg-primary-hover">
                   {submittingAdd && <Loader2 className="w-4 h-4 animate-spin" />}
                   Save Patient
                 </Button>

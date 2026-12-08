@@ -1,14 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import Layout from '@/components/Layout';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Skeleton } from '@/components/ui/skeleton';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer } from 'recharts';
-import { Zap, Loader2, Users, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import { ArrowRight, Plus, UserCheck, CheckCircle2 } from 'lucide-react';
 import { strapiGet } from '@/lib/strapiClient';
 import { useUser } from '@/contexts/UserContext';
-import { formatDistanceToNow, parseISO } from 'date-fns';
+import { formatDistanceToNow } from 'date-fns';
 import { reportDeadlineText } from '@/lib/patientSchema';
+import { StatusChip, DeadlineChip } from '@/components/StatusChip';
 
 // The report date is stored as a calendar day (YYYY-MM-DD). Read as a time it is UTC midnight, so a report made a
 // minute ago showed as "about 11 hours ago". Calendar days are compared in local time; real timestamps keep the
@@ -29,11 +30,11 @@ function reportAge(value: string): string {
   return formatDistanceToNow(new Date(value), { addSuffix: true });
 }
 
-// Chart configuration
+// Chart configuration — the brand teal is the only chart colour.
 const chartConfig = {
   count: {
     label: "Count",
-    color: "#3b82f6",
+    color: "hsl(var(--primary))",
   },
 };
 
@@ -69,8 +70,17 @@ const emptyTrends: TrendsData = {
   reportCreations: [],
 };
 
+type QueueItem = {
+  key: string;
+  name: string;
+  href: string;
+  reason: string;
+  chip: React.ReactNode;
+  action: string;
+  rank: number; // lower = more urgent
+};
+
 const Dashboard = () => {
-  const navigate = useNavigate();
   const { currentUser } = useUser();
   const isCardiologist = currentUser?.role === 'Cardiology';
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -133,284 +143,233 @@ const Dashboard = () => {
     fetchSections();
   }, []);
 
+  // One work queue, most urgent first: overdue reports, reports due within 20 days, then patients waiting for data entry.
+  const queue = useMemo<QueueItem[]>(() => {
+    const items: QueueItem[] = [];
+    for (const p of expiringPatients) {
+      const daysLeft = p.medicationReport?.daysLeft;
+      const { kind } = reportDeadlineText(daysLeft);
+      items.push({
+        key: `exp-${p.id}`,
+        name: p.name,
+        href: p.documentId ? `/patients/${p.documentId}` : '/report-tracker',
+        reason: kind === 'overdue' ? 'Medication report overdue' : 'Medication report renewal',
+        chip: <DeadlineChip daysLeft={daysLeft} />,
+        action: 'Renew report',
+        rank: typeof daysLeft === 'number' ? daysLeft : 999, // no deadline: after dated items, before new patients
+      });
+    }
+    for (const p of diagnosisPatients) {
+      items.push({
+        key: `diag-${p.id}`,
+        name: p.name,
+        href: p.documentId ? `/patients/${p.documentId}` : '/patients?statu=New',
+        reason: 'Data entry assignment needed',
+        chip: <StatusChip kind="none" icon={false}>New</StatusChip>,
+        action: 'Open record',
+        rank: 1000,
+      });
+    }
+    return items.sort((a, b) => a.rank - b.rank);
+  }, [expiringPatients, diagnosisPatients]);
+
+  const kpis = [
+    { label: 'Total assigned', value: stats?.totalPatients, to: '/patients' },
+    { label: 'Diagnostic process', value: stats?.diagnosticProcessCount, to: '/patients?statu=Diagnostic Process' },
+    { label: 'Follow-up', value: stats?.followUpCount, to: '/patients?statu=Follow Up' },
+    ...(isCardiologist ? [{ label: 'Reports overdue', value: stats?.overdueReports, to: '/report-tracker', alert: true }] : []),
+  ] as { label: string; value?: number; to: string; alert?: boolean }[];
+
+  const firstName = (currentUser?.name || '').trim();
+
   return (
     <Layout>
-      <div className="container mx-auto p-4 sm:p-6" style={{zIndex:10, position:'relative'}}>
-        <div className="flex justify-between items-center mb-8">
-            <div className="page-title">
-                <h2 className="text-2xl sm:text-3xl font-bold" style={{ color: '#056a75' }}>Overview Dashboard</h2>
-                <p className="text-slate-500 mt-1">Welcome back, {currentUser?.name || 'Doctor'}. Here's what's happening with your patients today.</p>
-            </div>
+      <div className="space-y-6">
+        {/* Page header */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Dashboard</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {firstName ? `Welcome back, ${firstName}. ` : ''}Work that needs you today is listed first.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            {isCardiologist ? (
+              <Link
+                to="/patients/register"
+                className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" /> Register patient
+              </Link>
+            ) : (
+              <Link
+                to="/patients"
+                className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+              >
+                Referred patients
+              </Link>
+            )}
+            <Link
+              to="/patients/pool"
+              className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            >
+              <UserCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Patient pool
+            </Link>
+          </div>
         </div>
 
-        <section className="dashboard-grid">
-            <div className="kpi-row">
-                {/* 1. Total Assigned */}
-                <div className="glass-card kpi-card cursor-pointer hover:shadow-md transition-all" onClick={() => navigate('/patients')}>
-                    <div className="kpi-icon blue">
-                        <Users className="w-7 h-7" />
-                    </div>
-                    <div className="kpi-info">
-                        <h4>Total Assigned</h4>
-                        <div className="value flex items-baseline">
-                            {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : stats?.totalPatients ?? 0}
-                        </div>
-                    </div>
-                </div>
+        {/* KPI strip: one panel, plain figures */}
+        <div className={`panel grid grid-cols-2 gap-px overflow-hidden bg-border ${kpis.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3 [&>*:last-child]:max-lg:col-span-2'}`}>
+          {kpis.map((k) => (
+            <Link
+              key={k.label}
+              to={k.to}
+              className="group flex flex-col gap-1 bg-card px-4 py-3 transition-colors hover:bg-muted focus-visible:z-10"
+            >
+              <span className="text-[13px] text-muted-foreground group-hover:text-foreground">{k.label}</span>
+              {loading ? (
+                <Skeleton className="h-7 w-12" />
+              ) : (
+                <span className={`text-2xl font-semibold leading-tight tabular-nums ${k.alert && (k.value ?? 0) > 0 ? 'text-status-overdue' : 'text-foreground'}`}>
+                  {k.value ?? 0}
+                </span>
+              )}
+            </Link>
+          ))}
+        </div>
 
-                {/* 2. Diagnostic Process */}
-                <div className="glass-card kpi-card cursor-pointer hover:shadow-md transition-all" onClick={() => navigate('/patients?statu=Diagnostic Process')}>
-                    <div className="kpi-icon teal">
-                        <CheckCircle2 className="w-7 h-7" />
-                    </div>
-                    <div className="kpi-info">
-                        <h4>Diagnostic Process</h4>
-                        <div className="value flex items-baseline">
-                            {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : stats?.diagnosticProcessCount ?? 0}
-                        </div>
-                    </div>
-                </div>
-
-                {/* 3. Follow Up Tracking */}
-                <div className="glass-card kpi-card cursor-pointer hover:shadow-md transition-all" onClick={() => navigate('/patients?statu=Follow Up')}>
-                    <div className="kpi-icon amber">
-                        <Clock className="w-7 h-7" />
-                    </div>
-                    <div className="kpi-info">
-                        <h4>Follow Up Tracking</h4>
-                        <div className="value flex items-baseline">
-                            {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : stats?.followUpCount ?? 0}
-                        </div>
-                    </div>
-                </div>
-
-                {/* 4. Reports Overdue */}
-                {isCardiologist && (
-                  <div className="glass-card kpi-card cursor-pointer hover:shadow-md transition-all" onClick={() => navigate('/report-tracker')}>
-                      <div className="kpi-icon rose">
-                          <AlertTriangle className="w-7 h-7" />
-                      </div>
-                      <div className="kpi-info">
-                          <h4>Reports Overdue</h4>
-                          <div className="value flex items-baseline text-red-600">
-                              {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : stats?.overdueReports ?? 0}
-                          </div>
-                      </div>
-                  </div>
-                )}
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+          {/* Needs attention — the work queue */}
+          <section aria-labelledby="queue-title" className="panel xl:col-span-2">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <div className="flex items-baseline gap-2">
+                <h2 id="queue-title" className="text-base font-semibold text-foreground">Needs attention</h2>
+                {!sectionsLoading && <span className="text-sm text-muted-foreground tabular-nums">{queue.length}</span>}
+              </div>
+              {isCardiologist && (
+                <Link to="/report-tracker" className="text-sm font-medium text-primary hover:underline">
+                  Report Tracker
+                </Link>
+              )}
             </div>
-        </section>
 
+            {sectionsLoading ? (
+              <div className="space-y-px p-2">
+                {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-11 w-full" />)}
+              </div>
+            ) : queue.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+                <CheckCircle2 className="h-6 w-6 text-status-ok" aria-hidden="true" />
+                <p className="text-sm font-medium text-foreground">Nothing needs attention</p>
+                <p className="max-w-sm text-sm text-muted-foreground">
+                  Medication reports due within 20 days and new patients waiting for data entry will appear here.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Desktop table */}
+                <table className="hidden w-full text-sm md:table">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/60 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      <th scope="col" className="px-4 py-2 font-semibold">Patient</th>
+                      <th scope="col" className="px-4 py-2 font-semibold">Reason</th>
+                      <th scope="col" className="px-4 py-2 font-semibold">Status</th>
+                      <th scope="col" className="px-4 py-2 text-right font-semibold"><span className="sr-only">Action</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {queue.map((q) => (
+                      <tr key={q.key} className="border-b border-border last:border-0 hover:bg-muted/40">
+                        <td className="px-4 py-2.5 font-medium text-foreground">{q.name}</td>
+                        <td className="px-4 py-2.5 text-muted-foreground">{q.reason}</td>
+                        <td className="px-4 py-2.5">{q.chip}</td>
+                        <td className="px-4 py-2.5 text-right">
+                          <Link to={q.href} className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-primary hover:underline">
+                            {q.action} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {/* Phone list */}
+                <ul className="divide-y divide-border md:hidden">
+                  {queue.map((q) => (
+                    <li key={q.key}>
+                      <Link to={q.href} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40">
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-medium text-foreground">{q.name}</div>
+                          <div className="truncate text-xs text-muted-foreground">{q.reason}</div>
+                        </div>
+                        {q.chip}
+                        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
 
-
-        <div className="mt-6 sm:mt-8">
-          <Card className="glass-card border-none shadow-lg">
-            <CardHeader>
-              <CardTitle className="text-lg sm:text-xl flex items-center gap-2 text-slate-800">
-                <Zap className="w-5 h-5" style={{ color: '#077580' }} />
-                Quick Actions
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {isCardiologist ? (
-                  <>
+          {/* Recently created reports */}
+          <section aria-labelledby="recent-title" className="panel self-start">
+            <div className="border-b border-border px-4 py-3">
+              <h2 id="recent-title" className="text-base font-semibold text-foreground">Recently created reports</h2>
+            </div>
+            {sectionsLoading ? (
+              <div className="space-y-px p-2">
+                {[0, 1, 2].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+              </div>
+            ) : recentReports.length ? (
+              <ul className="divide-y divide-border">
+                {recentReports.map(p => (
+                  <li key={p.id}>
                     <Link
-                      to="/patients/register"
-                      className="p-4 bg-blue-50 rounded-xl hover:bg-blue-100 transition-colors"
+                      to={p.patientDocumentId || p.documentId ? `/patients/${p.patientDocumentId || p.documentId}` : '/patients'}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-muted/40"
                     >
-                      <div className="text-lg sm:text-xl font-semibold text-blue-700">Register New Patient</div>
-                      <p className="text-blue-600 text-sm sm:text-base">Add a new patient to the system</p>
+                      <span className="truncate font-medium text-foreground">{p.patient?.name || p.name}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{p.createdAt ? reportAge(p.createdAt) : 'Recently'}</span>
                     </Link>
-                    <Link
-                      to="/patients/pool"
-                      className="p-4 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors"
-                    >
-                      <div className="text-lg sm:text-xl font-semibold text-amber-700">Patient Pool</div>
-                      <p className="text-amber-700 text-sm sm:text-base">View patients waiting for specialist assignment</p>
-                    </Link>
-                  </>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-4 py-8 text-center text-sm text-muted-foreground">No reports created recently. Reports generated from a patient record are listed here.</p>
+            )}
+          </section>
+        </div>
+
+        {/* Secondary: monthly activity */}
+        <section aria-labelledby="activity-title" className="panel">
+          <div className="border-b border-border px-4 py-3">
+            <h2 id="activity-title" className="text-base font-semibold text-foreground">Monthly activity</h2>
+          </div>
+          <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+            {[
+              { title: 'Patient registrations', data: trends.patientRegistrations },
+              { title: 'Reports created', data: trends.reportCreations },
+            ].map((c) => (
+              <div key={c.title} className="px-4 py-3">
+                <h3 className="mb-2 text-[13px] font-medium text-muted-foreground">{c.title}</h3>
+                {trendsLoading ? (
+                  <Skeleton className="h-36 w-full" />
                 ) : (
-                  <>
-                    <Link
-                      to="/patients"
-                      className="p-4 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors"
-                    >
-                      <div className="text-lg sm:text-xl font-semibold text-purple-700">View Referred Patients</div>
-                      <p className="text-purple-600 text-sm sm:text-base">Patients awaiting your specialist review</p>
-                    </Link>
-                    <Link
-                      to="/patients/pool"
-                      className="p-4 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors"
-                    >
-                      <div className="text-lg sm:text-xl font-semibold text-amber-700">Patient Pool</div>
-                      <p className="text-amber-700 text-sm sm:text-base">Pick up patients from your hospital's pool</p>
-                    </Link>
-                  </>
+                  <ChartContainer config={chartConfig} className="h-36 w-full min-h-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={c.data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                        <XAxis dataKey="month" fontSize={11} tickLine={false} axisLine={false} />
+                        <YAxis fontSize={11} tickLine={false} axisLine={false} width={24} allowDecimals={false} />
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                        <Bar dataKey="count" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} maxBarSize={28} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
                 )}
               </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Data Trends Section */}
-        <div className="mt-6 sm:mt-8">
-          <h2 className="text-xl sm:text-2xl font-bold mb-4" style={{ color: '#077580' }}>Data Trends</h2>
-
-          {/* Side-by-side Bar Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
-            <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
-              <CardHeader>
-                <CardTitle className="text-lg sm:text-xl">Monthly Patient Registrations</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {trendsLoading ? (
-                  <div className="h-48 sm:h-56 lg:h-64 flex items-center justify-center">
-                    <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-                  </div>
-                ) : (
-                  <ChartContainer config={chartConfig} className="h-48 sm:h-56 lg:h-64 min-h-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={trends.patientRegistrations} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-                        <XAxis
-                          dataKey="month"
-                          fontSize={10}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <YAxis
-                          fontSize={10}
-                          tickLine={false}
-                          axisLine={false}
-                          width={25}
-                          allowDecimals={false}
-                        />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <Bar dataKey="count" fill="#3b82f6" radius={4} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </ChartContainer>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
-              <CardHeader>
-                <CardTitle className="text-lg sm:text-xl">Monthly Report Creations</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {trendsLoading ? (
-                  <div className="h-48 sm:h-56 lg:h-64 flex items-center justify-center">
-                    <Loader2 className="w-8 h-8 animate-spin text-green-500" />
-                  </div>
-                ) : (
-                  <ChartContainer config={chartConfig} className="h-48 sm:h-56 lg:h-64 min-h-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={trends.reportCreations} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-                        <XAxis
-                          dataKey="month"
-                          fontSize={10}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <YAxis
-                          fontSize={10}
-                          tickLine={false}
-                          axisLine={false}
-                          width={25}
-                          allowDecimals={false}
-                        />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <Bar dataKey="count" fill="#10b981" radius={4} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </ChartContainer>
-                )}
-              </CardContent>
-            </Card>
+            ))}
           </div>
-
-          {/* Bottom Widgets */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-            <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg sm:text-xl text-red-600">Medication Report Period Expiring Soon</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {sectionsLoading ? (
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto" />
-                ) : expiringPatients.length ? (
-                  <div className="space-y-2">
-                    {expiringPatients.map(p => (
-                      <div 
-                        key={p.id} 
-                        onClick={() => navigate(p.documentId ? `/patients/${p.documentId}` : '/report-tracker')}
-                        className="flex justify-between items-center p-2.5 bg-red-50 hover:bg-red-100/80 rounded-xl cursor-pointer transition-colors"
-                      >
-                        <span className="text-sm font-medium text-slate-800">Patient: {p.name}</span>
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">{reportDeadlineText(p.medicationReport?.daysLeft).label}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500 text-center py-4">No medication reports expiring soon (in less than 20 days).</p>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg sm:text-xl text-amber-700">Data Entry Assignment Needed</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {sectionsLoading ? (
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto" />
-                ) : diagnosisPatients.length ? (
-                  <div className="space-y-2">
-                    {diagnosisPatients.map(p => (
-                      <div 
-                        key={p.id} 
-                        onClick={() => navigate(p.documentId ? `/patients/${p.documentId}` : '/patients?statu=New')}
-                        className="flex justify-between items-center p-2.5 bg-amber-50 hover:bg-amber-100/80 rounded-xl cursor-pointer transition-colors"
-                      >
-                        <span className="text-sm font-medium text-slate-800">Patient: {p.name}</span>
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">New</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500 text-center py-4">No new status patients right now.</p>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg sm:text-xl text-emerald-600">Recently Created Reports</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {sectionsLoading ? (
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto" />
-                ) : recentReports.length ? (
-                  <div className="space-y-2">
-                    {recentReports.map(p => (
-                      <div 
-                        key={p.id} 
-                        onClick={() => navigate(p.patientDocumentId || p.documentId ? `/patients/${p.patientDocumentId || p.documentId}` : '/patients')}
-                        className="flex justify-between items-center p-2.5 bg-emerald-50 hover:bg-emerald-100/80 rounded-xl cursor-pointer transition-colors"
-                      >
-                        <span className="text-sm font-medium text-slate-800">Patient: {p.patient?.name || p.name}</span>
-                        <span className="text-xs font-medium text-emerald-700">{p.createdAt ? reportAge(p.createdAt) : 'Recently'}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500 text-center py-4">No recently created reports.</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+        </section>
       </div>
     </Layout>
   );

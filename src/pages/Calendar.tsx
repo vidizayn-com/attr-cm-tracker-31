@@ -146,7 +146,7 @@ const Calendar = () => {
       <div className="container mx-auto p-4 sm:p-6" style={{ zIndex: 10, position: 'relative' }}>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8">
           <div>
-            <h1 className="text-3xl font-bold" style={{ color: '#056a75' }}>Medical Calendar</h1>
+            <h1 className="text-3xl font-bold" style={{ color: 'hsl(var(--primary-hover))' }}>Medical Calendar</h1>
             <p className="text-slate-500 mt-1">Track patient appointments and medication report deadlines.</p>
           </div>
 
@@ -154,7 +154,7 @@ const Calendar = () => {
             <Button
               variant={eventTypeFilter === 'all' ? 'default' : 'outline'}
               onClick={() => setEventTypeFilter('all')}
-              className={`rounded-xl text-xs ${eventTypeFilter === 'all' ? 'bg-[#077580] text-white' : ''}`}
+              className={`rounded-xl text-xs ${eventTypeFilter === 'all' ? 'bg-primary text-white' : ''}`}
             >
               All Events
             </Button>
@@ -196,7 +196,7 @@ const Calendar = () => {
               <CardContent className="p-4 sm:p-6 bg-white/95">
                 {loading ? (
                   <div className="flex justify-center items-center py-24">
-                    <Loader2 className="w-8 h-8 animate-spin text-[#077580]" />
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
                   </div>
                 ) : (
                   <>
@@ -223,11 +223,11 @@ const Calendar = () => {
                           <div
                             key={cell.dateStr}
                             className={`h-20 sm:h-24 p-1 sm:p-2 rounded-xl border transition-all flex flex-col justify-between ${
-                              isToday ? 'bg-cyan-50/80 border-[#077580]' : 'bg-white border-slate-100 hover:border-slate-300'
+                              isToday ? 'bg-cyan-50/80 border-primary' : 'bg-white border-slate-100 hover:border-slate-300'
                             }`}
                           >
                             <div className="flex justify-between items-center">
-                              <span className={`text-xs font-bold ${isToday ? 'text-[#077580]' : 'text-slate-700'}`}>
+                              <span className={`text-xs font-bold ${isToday ? 'text-primary' : 'text-slate-700'}`}>
                                 {cell.dayNumber}
                               </span>
                               {dayEvents.length > 0 && (
@@ -275,7 +275,7 @@ const Calendar = () => {
             <Card className="glass-card shadow-lg border-none rounded-3xl overflow-hidden">
               <CardHeader className="bg-white border-b border-slate-100 p-4">
                 <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-[#077580]" />
+                  <Clock className="w-5 h-5 text-primary" />
                   Upcoming Events
                 </CardTitle>
               </CardHeader>

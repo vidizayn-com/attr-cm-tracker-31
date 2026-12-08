@@ -197,7 +197,7 @@ const RegisterInvited = () => {
         <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl border border-white/60">
           {/* Header */}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-[#077580] to-[#06767f] rounded-2xl mb-4 shadow-lg">
+            <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-primary to-primary rounded-2xl mb-4 shadow-lg">
               <img
                 src="/lovable-uploads/32822704-12b5-48ad-90b7-701f244d2a02.png"
                 alt="ATTR Navigator Logo"
@@ -249,7 +249,7 @@ const RegisterInvited = () => {
                   </div>
                   <div>
                     <span className="text-gray-500 text-xs">Specialty</span>
-                    <p className="font-semibold text-[#077580]">{specialtyDisplayName[info.specialty] || info.specialty}</p>
+                    <p className="font-semibold text-primary">{specialtyDisplayName[info.specialty] || info.specialty}</p>
                   </div>
                   <div className="col-span-2">
                     <span className="text-gray-500 text-xs">Email</span>
@@ -293,7 +293,7 @@ const RegisterInvited = () => {
                           {h.name}
                         </SelectItem>
                       ))}
-                      <SelectItem value="OTHER" className="font-semibold text-[#077580]">
+                      <SelectItem value="OTHER" className="font-semibold text-primary">
                         + Enter new hospital name...
                       </SelectItem>
                     </SelectContent>
@@ -319,7 +319,7 @@ const RegisterInvited = () => {
 
                     {suggestedHospital && (
                       <div className="p-3 bg-cyan-50 border border-cyan-200 rounded-xl text-xs text-slate-700 flex flex-col gap-2">
-                        <div className="font-semibold text-[#077580]">
+                        <div className="font-semibold text-primary">
                           💡 Matching hospital found: "{suggestedHospital.name}"
                         </div>
                         <p>To avoid a duplicate hospital record, you can select the existing hospital.</p>
@@ -327,7 +327,7 @@ const RegisterInvited = () => {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-8 border-cyan-300 text-[#077580] hover:bg-cyan-100 rounded-lg text-xs font-semibold"
+                          className="h-8 border-cyan-300 text-primary hover:bg-cyan-100 rounded-lg text-xs font-semibold"
                           onClick={() => {
                             setSelectedHospitalId(String(suggestedHospital.id));
                             setCustomHospitalName('');
@@ -356,7 +356,7 @@ const RegisterInvited = () => {
                 <Button
                   onClick={handleSubmit}
                   disabled={submitting}
-                  className="w-full h-12 bg-gradient-to-r from-[#077580] to-[#06767f] hover:from-[#07858e] hover:to-[#055c64] text-white text-base font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all duration-300"
+                  className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary hover:to-primary-hover text-white text-base font-semibold rounded-xl shadow-lg shadow-cyan-200/50 transition-all duration-300"
                 >
                   {submitting ? (
                     <>
@@ -381,7 +381,7 @@ const RegisterInvited = () => {
               <div className="text-center mt-4">
                 <p className="text-xs text-gray-500">
                   Already registered?{' '}
-                  <a href="/login" className="text-[#077580] hover:underline font-medium">Login here</a>
+                  <a href="/login" className="text-primary hover:underline font-medium">Login here</a>
                 </p>
               </div>
             </>
