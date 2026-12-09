@@ -8,7 +8,7 @@ import { Lock, Mail } from 'lucide-react';
 import { STRAPI_URL } from '@/lib/strapiClient';
 
 const AdminLogin = () => {
-    const [email, setEmail] = useState('admin@attr.com');
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
