@@ -60,7 +60,7 @@ expectCase("T-09 sintigrafi Grade 1", 1, { nmBoneScintigraphyGrade: "Grade 1" },
 expectCase("T-10 genetik Pending", 1, { geneticsAnomaly: "Pending" }, false, ["genetics"]);
 // 2026-11-25: ATTRv now needs a recorded basis (the business confirmed T-11 with the basis filled in).
 expectCase("T-11 genetik ATTRv + dayanak", 1, { geneticsAnomaly: "ATTRv", attrvBasis: "Pathogenic-Supportive" }, true);
-expectCase("T-12 genetik None", 1, { geneticsAnomaly: "None" }, true);
+expectCase("T-12 genetik None (12-09: rapor cikmaz)", 1, { geneticsAnomaly: "None" }, false, ["genetics"]);
 expectCase("T-13 EF 35 / yas 60 (kriter degil)", 1, { echoEfValue: "35", ef40Value: "35", age65Value: "60" }, true);
 expectCase("T-14 NT-proBNP tam 600", 1, { ntProBnpValue: "600" }, false, ["ntprobnp"]);
 expectCase("T-15 GFR tam 30", 1, { gfr30Value: "30" }, false, ["gfr"]);
@@ -108,10 +108,11 @@ expectCase("FLC orani 2,12 + hematolog disladi", 1, { flcRatio: "2,12", hematolo
 expectCase("dort test Abnormal + hematolog disladi", 1, { hemSerumImmunofixation: "Abnormal", hemUrineImmunofixation: "Abnormal", hemPlasmaElectrophoresis: "Abnormal", hemFreeLightChain: "Abnormal", hematologistExcluded: "Yes" }, true);
 expectCase("Abnormal + kutu 'No'", 1, { hemSerumImmunofixation: "Abnormal", hematologistExcluded: "No" }, false, ["hem_serum"]);
 expectCase("Abnormal + kutu bos", 1, { hemSerumImmunofixation: "Abnormal", hematologistExcluded: "" }, false, ["hem_serum"]);
-expectCase("idrar IFE Not Done + hematolog disladi", 1, { hemUrineImmunofixation: "Not Done", hematologistExcluded: "Yes" }, false, ["hem_urine"]);
-expectCase("Abnormal + Not Done + hematolog disladi", 1, { hemSerumImmunofixation: "Abnormal", hemUrineImmunofixation: "Not Done", hematologistExcluded: "Yes" }, false, ["hem_urine"]);
-expectCase("sonuc girilmemis + hematolog disladi", 1, { hemPlasmaElectrophoresis: "", hematologistExcluded: "Yes" }, false, ["hem_plasma"]);
-expectCase("taninmayan metin + hematolog disladi", 1, { hemSerumImmunofixation: "belki", hematologistExcluded: "Yes" }, false, ["hem_serum"]);
+expectCase("idrar IFE Not Done + hematolog disladi (12-09: kutu isaretliyse deger onemsiz)", 1, { hemUrineImmunofixation: "Not Done", hematologistExcluded: "Yes" }, true);
+expectCase("idrar IFE Not Done, kutu bos", 1, { hemUrineImmunofixation: "Not Done" }, false, ["hem_urine"]);
+expectCase("Abnormal + Not Done + hematolog disladi", 1, { hemSerumImmunofixation: "Abnormal", hemUrineImmunofixation: "Not Done", hematologistExcluded: "Yes" }, true);
+expectCase("sonuc girilmemis + hematolog disladi", 1, { hemPlasmaElectrophoresis: "", hematologistExcluded: "Yes" }, true);
+expectCase("taninmayan metin + hematolog disladi", 1, { hemSerumImmunofixation: "belki", hematologistExcluded: "Yes" }, true);
 expectCase("hepsi Normal + hematolog disladi (etkisiz)", 1, { hematologistExcluded: "Yes" }, true);
 expectCase("hematolog disladi ama baska kriter basarisiz", 1, { hemSerumImmunofixation: "Abnormal", hematologistExcluded: "Yes", gfr30Value: "27" }, false, ["gfr"]);
 
@@ -122,7 +123,8 @@ expectCase("ATTRv + VUS / biyopsi", 1, { geneticsAnomaly: "ATTRv", attrvBasis: "
 expectCase("ATTRv + patojenik / destekleyici bulgu", 1, { geneticsAnomaly: "ATTRv", attrvBasis: "Pathogenic-Supportive" }, true);
 expectCase("ATTRv + taninmayan dayanak", 1, { geneticsAnomaly: "ATTRv", attrvBasis: "baska" }, false, ["attrv_basis"]);
 expectCase("ATTRwt + dayanak secili (etkisiz)", 1, { geneticsAnomaly: "ATTRwt", attrvBasis: "VUS-Biopsy" }, true);
-expectCase("None + dayanak yok", 1, { geneticsAnomaly: "None" }, true);
+expectCase("None + dayanak yok", 1, { geneticsAnomaly: "None" }, false, ["genetics"]);
+expectCase("None, 2. rapor (ilk rapor kriteri)", 2, { geneticsAnomaly: "None" }, true);
 expectCase("ATTRv dayanaksiz, 2. rapor (ilk rapor kriteri)", 2, { geneticsAnomaly: "ATTRv" }, true);
 expectCase("ATTRv dayanaksiz + GFR 27", 1, { geneticsAnomaly: "ATTRv", gfr30Value: "27" }, false, ["attrv_basis", "gfr"]);
 
@@ -166,11 +168,11 @@ expectEq("0,25 / GFR 60", flcStatusFromRatio(0.25, 60), "Normal");
 expectEq("0,24 / GFR 60", flcStatusFromRatio(0.24, 60), "Abnormal");
 expectEq("1,62 / GFR 60", flcStatusFromRatio(1.62, 60), "Normal");
 expectEq("1,63 / GFR 60", flcStatusFromRatio(1.63, 60), "Abnormal");
-expectEq("1,8 / GFR 40 (renal)", flcStatusFromRatio(1.8, 40), "Normal");
-expectEq("2,0 / GFR 40 (renal)", flcStatusFromRatio(2.0, 40), "Abnormal");
-expectEq("1,8 / GFR 45 (renal degil)", flcStatusFromRatio(1.8, 45), "Abnormal");
+expectEq("1,8 / GFR 40 (12-09: GFR istisnasi yok)", flcStatusFromRatio(1.8, 40), "Abnormal");
+expectEq("1,62 / GFR 40", flcStatusFromRatio(1.62, 40), "Normal");
+expectEq("1,8 / GFR 45", flcStatusFromRatio(1.8, 45), "Abnormal");
 expectEq("1,8 / GFR bilinmiyor", flcStatusFromRatio(1.8, null), "Abnormal");
-expectCase("FLC 1,8 + GFR 40 (renal istisna)", 1, { flcRatio: "1,8", gfr30Value: "40" }, true);
+expectCase("FLC 1,8 + GFR 40 (istisna kaldirildi)", 1, { flcRatio: "1,8", gfr30Value: "40" }, false, ["hem_flc"]);
 expectCase("FLC 1,8 + GFR 55", 1, { flcRatio: "1,8", gfr30Value: "55" }, false, ["hem_flc"]);
 
 console.log("\n== Rapor numarasi onerisi (ilk rapor 10.01.2025, 3 ayda bir) ==");

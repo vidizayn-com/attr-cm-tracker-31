@@ -21,7 +21,7 @@ const YesNoField: React.FC<{ value?: string; disabled?: boolean; onChange: (valu
   </select>
 );
 
-// What the typed kappa/lambda ratio means under the SUT (abnormal if < 0.25 or > 1.62; with GFR < 45 abnormal from 2.0).
+// What the typed kappa/lambda ratio means (abnormal if < 0.25 or > 1.62, for every GFR).
 const FlcRatioHint: React.FC<{ ratioText?: string; gfrText?: string }> = ({ ratioText, gfrText }) => {
   const ratio = parseNum(ratioText);
   if (ratio === null) return null;
@@ -29,7 +29,7 @@ const FlcRatioHint: React.FC<{ ratioText?: string; gfrText?: string }> = ({ rati
   const status = flcStatusFromRatio(ratio, gfr);
   return (
     <div className={`text-xs mt-1 ${status === 'Normal' ? 'text-emerald-600' : 'text-red-600'}`}>
-      SUT result: {status} (abnormal if &lt; 0.25 or {gfr !== null && gfr < 45 ? '≥ 2.0 (GFR < 45)' : '> 1.62'})
+      SUT result: {status} (abnormal if &lt; 0.25 or &gt; 1.62)
     </div>
   );
 };

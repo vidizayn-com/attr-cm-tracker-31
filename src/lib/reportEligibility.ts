@@ -12,8 +12,8 @@
 //
 // Business answers of 2026-11-25 (all five open questions are settled):
 //   * hematologist exclusion (SUT (1)(c)): YES — when a hematology specialist excluded monoclonal gammopathy
-//     (checkbox `hematologistExcluded`), an ABNORMAL hematology result no longer blocks. A test that was not
-//     done still blocks: the exception covers positive results only;
+//     (checkbox `hematologistExcluded`), the hematology results no longer block (2026-12-09: this now also
+//     covers a test that was not done);
 //   * BNP: the current SUT lists BNP next to NT-proBNP (the SUT image shared earlier was outdated), so
 //     ALLOW_BNP_ALTERNATIVE stays true. The BNP threshold (> 150 pg/ml) comes from the business scenario
 //     document, not from the SUT image;
@@ -80,11 +80,10 @@ export const ALLOW_BNP_ALTERNATIVE = true;
 export const HOSPITALIZATION_CHECK_REPORT_NO = 5;
 export const REPORT_PERIOD_MONTHS = 3;
 
-// FLC kappa/lambda ratio (SUT (1)(b)(1)): positive when < 0.25 or > 1.62; with GFR < 45 positive when >= 2.0.
+// FLC kappa/lambda ratio (SUT (1)(b)(1)): positive when < 0.25 or > 1.62.
+// Business decision 2026-12-09: one threshold for every patient; the former GFR < 45 exception (>= 2.0) is dropped.
 export const FLC_LOW = 0.25;
 export const FLC_HIGH = 1.62;
-export const FLC_HIGH_RENAL = 2.0;
-export const FLC_RENAL_GFR = 45;
 
 // ATTRv basis (SUT (1)(c)): a detected mutation only counts as a diagnosis when one of these holds.
 export const ATTRV_BASIS_OPTIONS = [
@@ -131,11 +130,9 @@ export function normalizeNyha(v: unknown): "I" | "II" | "III" | "IV" | null {
   return null;
 }
 
-/** Kappa/lambda ratio status per SUT. `gfr` is the eGFR used for the renal exception (may be null). */
-export function flcStatusFromRatio(ratio: number, gfr: number | null): "Normal" | "Abnormal" {
+/** Kappa/lambda ratio status: abnormal when < 0.25 or > 1.62. `_gfr` is kept for callers and no longer used. */
+export function flcStatusFromRatio(ratio: number, _gfr?: number | null): "Normal" | "Abnormal" {
   if (ratio < FLC_LOW) return "Abnormal";
-  const renal = gfr !== null && gfr < FLC_RENAL_GFR;
-  if (renal) return ratio >= FLC_HIGH_RENAL ? "Abnormal" : "Normal";
   return ratio > FLC_HIGH ? "Abnormal" : "Normal";
 }
 
@@ -290,13 +287,14 @@ export function evaluateReportEligibility(cf: ReportCriteriaInput, reportNo: num
       ["hem_plasma", "Plasma capillary protein electrophoresis", normalizeHemStatus(cf.hemPlasmaElectrophoresis)],
       ["hem_flc", "Free light chain analysis", effectiveFlcStatus(cf)],
     ];
-    // SUT (1)(c): a positive result is acceptable when a hematology specialist excluded monoclonal gammopathy.
-    // The exception covers abnormal results only; a test that was not done is still missing evidence.
+    // SUT (1)(c): when a hematology specialist excluded monoclonal gammopathy the four hematology results
+    // no longer decide (business decision 2026-12-09: abnormal, not done or empty alike).
     const excluded = normalizeYesNo(cf.hematologistExcluded) === "Yes";
     for (const [code, label, st] of hem) {
+      if (excluded) continue;
       if (st === null) missing(code, `${label} result not entered.`);
       else if (st === "Unknown") missing(code, `${label} result not recognised. Select Normal / Abnormal / Not Done.`);
-      else if (st === "Abnormal" && !excluded) {
+      else if (st === "Abnormal") {
         fail(code, `${label} abnormal. Monoclonal gammopathy cannot be excluded. If a hematologist has excluded it, tick "Hematology specialist excluded monoclonal gammopathy" under Hematology Findings.`);
       } else if (st === "Not Done") fail(code, `${label} not done. Monoclonal gammopathy cannot be excluded.`);
     }
@@ -309,6 +307,8 @@ export function evaluateReportEligibility(cf: ReportCriteriaInput, reportNo: num
     const gen = txt(cf.geneticsAnomaly).toLowerCase();
     if (!gen) missing("genetics", "Genetic test result not entered.");
     else if (gen === "pending") fail("genetics", "Genetic test result pending. A report cannot be issued until the result is entered.");
+    // Business decision 2026-12-09: "None" (no anomaly) does not support the diagnosis.
+    else if (gen === "none") fail("genetics", "Genetic test result: None. ATTRwt or ATTRv is required for a report.");
     else if (!["attrwt", "attrv", "none"].includes(gen)) missing("genetics", "Genetic test result not recognised.");
     else if (gen === "attrv") {
       // SUT (1)(c): a mutation alone is not enough — VUS needs a diagnostic biopsy finding,

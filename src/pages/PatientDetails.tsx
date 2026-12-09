@@ -2050,7 +2050,7 @@ Generated on: ${new Date().toLocaleDateString("tr-TR")} ${new Date().toLocaleTim
                   const st = flcStatusFromRatio(ratio, gfrNow);
                   return (
                     <div className={`text-xs mt-1 ${st === "Normal" ? "text-emerald-600" : "text-red-600"}`}>
-                      SUT result: {st} (abnormal if &lt; 0.25 or {gfrNow !== null && gfrNow < 45 ? "≥ 2.0 (GFR < 45)" : "> 1.62"})
+                      SUT result: {st} (abnormal if &lt; 0.25 or &gt; 1.62)
                     </div>
                   );
                 })()}
