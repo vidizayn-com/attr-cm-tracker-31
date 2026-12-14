@@ -639,8 +639,8 @@ const AdminDashboard = () => {
     };
 
     const handleCreateDoctor = async () => {
-        if (!docName || !docPhone || !docEmail) {
-            toast.error('Name, phone and email are required');
+        if (!docName.trim() || !docEmail.trim()) {
+            toast.error('Name and email are required');
             return;
         }
         setSavingDoctor(true);
@@ -651,7 +651,7 @@ const AdminDashboard = () => {
                 body: JSON.stringify({
                     fullName: docName,
                     specialty: docSpecialty,
-                    phone: docPhone,
+                    phone: docPhone.trim() || undefined,
                     email: docEmail,
                     institutionId: docInstId ? Number(docInstId) : undefined,
                     canInvite: docCanInvite,
@@ -775,7 +775,7 @@ const AdminDashboard = () => {
                     doctorId: editDoctorId,
                     fullName: editName,
                     specialty: editSpecialty,
-                    phone: editPhone || undefined,
+                    phone: editPhone.trim(),
                     email: editEmail,
                     institutionId: editInstId ? Number(editInstId) : null,
                     canInvite: editCanInvite,
@@ -1218,7 +1218,7 @@ const AdminDashboard = () => {
                                                     <SelectItem value="Genetics">Genetics</SelectItem>
                                                 </SelectContent>
                                             </Select>
-                                            <Input placeholder="Phone (e.g. 5551234567) *" value={docPhone} onChange={e => setDocPhone(e.target.value)} />
+                                            <Input placeholder="Phone (optional, e.g. 5551234567)" value={docPhone} onChange={e => setDocPhone(e.target.value)} />
                                             <Input placeholder="Email *" type="email" value={docEmail} onChange={e => setDocEmail(e.target.value)} />
                                             <Select value={docInstId} onValueChange={setDocInstId}>
                                                 <SelectTrigger><SelectValue placeholder="Select Hospital" /></SelectTrigger>
@@ -1355,7 +1355,7 @@ const AdminDashboard = () => {
                                             </Select>
                                         </div>
                                         <div>
-                                            <label className="text-xs text-slate-500 mb-1 block">Phone *</label>
+                                            <label className="text-xs text-slate-500 mb-1 block">Phone (optional)</label>
                                             <Input value={editPhone} onChange={e => setEditPhone(e.target.value)} />
                                         </div>
                                         <div>
