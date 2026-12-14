@@ -7,7 +7,6 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { PatientProvider } from "@/contexts/PatientContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Login from "./pages/Login";
-import Verification from "./pages/Verification";
 import Dashboard from "./pages/Dashboard";
 import PatientList from "./pages/PatientList";
 import PatientDetails from "./pages/PatientDetails";
@@ -41,7 +40,6 @@ const App = () => (
               {/* Public routes */}
               <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/login" element={<Login />} />
-              <Route path="/verification" element={<Verification />} />
               <Route path="/register/:token" element={<RegisterInvited />} />
               <Route path="/admin" element={<AdminLogin />} />
               <Route path="/admin/dashboard" element={<AdminDashboard />} />

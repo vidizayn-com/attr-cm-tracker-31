@@ -179,10 +179,10 @@ const Calendar = () => {
           {/* Main Month Calendar */}
           <div className="lg:col-span-2">
             <Card className="glass-card shadow-lg border-none rounded-3xl overflow-hidden">
-              <CardHeader className="bg-gradient-to-r from-slate-800 to-slate-900 text-white p-4 sm:p-6 flex flex-row items-center justify-between">
+              <CardHeader className="bg-[hsl(var(--primary))] text-white p-4 sm:p-6 flex flex-row items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <CalendarIcon className="w-6 h-6 text-cyan-400" />
-                  <CardTitle className="text-xl font-bold">{monthName} {year}</CardTitle>
+                  <CalendarIcon className="w-6 h-6 text-white/80" />
+                  <CardTitle className="text-xl font-bold !text-white">{monthName} {year}</CardTitle>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button variant="ghost" size="icon" onClick={prevMonth} className="text-white hover:bg-white/10 rounded-full">
@@ -223,7 +223,7 @@ const Calendar = () => {
                           <div
                             key={cell.dateStr}
                             className={`h-20 sm:h-24 p-1 sm:p-2 rounded-xl border transition-all flex flex-col justify-between ${
-                              isToday ? 'bg-cyan-50/80 border-primary' : 'bg-white border-slate-100 hover:border-slate-300'
+                              isToday ? 'bg-[hsl(var(--primary-soft))] border-primary' : 'bg-white border-slate-100 hover:border-slate-300'
                             }`}
                           >
                             <div className="flex justify-between items-center">
@@ -291,7 +291,7 @@ const Calendar = () => {
                     >
                       <div className="flex justify-between items-center">
                         <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-cyan-700" />
+                          <User className="w-3.5 h-3.5 text-[hsl(var(--primary))]" />
                           {ev.patientName}
                         </span>
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">

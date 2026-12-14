@@ -389,7 +389,7 @@ const RegisterInvited = () => {
 
           {/* Footer */}
           <div className="text-center mt-6 text-xs text-gray-500">
-            ©2025 Digital Cardiology Association. All rights reserved.
+            ©{new Date().getFullYear()} Dika Cardio or its affiliates. All rights reserved.
           </div>
         </div>
       </div>

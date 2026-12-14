@@ -154,7 +154,7 @@ const Login = () => {
 
           {/* Footer */}
           <div className="text-center mt-6 sm:mt-8 text-xs sm:text-sm text-gray-500">
-            <span>©2025 Dika Cardio or its affiliates. All rights reserved.</span>
+            <span>©{new Date().getFullYear()} Dika Cardio or its affiliates. All rights reserved.</span>
           </div>
         </div>
       </div>

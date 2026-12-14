@@ -171,8 +171,8 @@ const ProfileEdit = () => {
         <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg mb-6">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-[hsl(184,44%,90%)] flex items-center justify-center">
-                <User className="w-5 h-5 text-[hsl(185,90%,26%)]" />
+              <div className="w-9 h-9 rounded-xl bg-[hsl(var(--primary-soft))] flex items-center justify-center">
+                <User className="w-5 h-5 text-[hsl(var(--primary))]" />
               </div>
               <span>Professional Information</span>
             </CardTitle>
@@ -236,13 +236,13 @@ const ProfileEdit = () => {
             {/* Hospital (editable dropdown) */}
             <div>
               <label className="flex items-center gap-2 text-gray-700 font-semibold mb-2">
-                <Building2 className="w-4 h-4 text-[hsl(185,90%,26%)]" />
+                <Building2 className="w-4 h-4 text-[hsl(var(--primary))]" />
                 Hospital
               </label>
               {currentUser.hospital && (
-                <div className="flex items-center gap-2 mb-2 px-3 py-2 bg-[hsl(184,44%,96%)] rounded-lg border border-[hsl(184,44%,87%)]">
-                  <Building2 className="w-4 h-4 text-[hsl(185,90%,26%)]" />
-                  <span className="text-sm font-medium text-[hsl(184,91%,17%)]">
+                <div className="flex items-center gap-2 mb-2 px-3 py-2 bg-[hsl(var(--primary-soft))] rounded-lg border border-[hsl(var(--primary)/0.2)]">
+                  <Building2 className="w-4 h-4 text-[hsl(var(--primary))]" />
+                  <span className="text-sm font-medium text-[hsl(var(--primary-hover))]">
                     Current: {currentUser.hospital}
                   </span>
                 </div>
@@ -281,7 +281,7 @@ const ProfileEdit = () => {
               <Button
                 onClick={handleSave}
                 disabled={saving}
-                className="bg-[hsl(185,90%,26%)] hover:bg-[hsl(184,58%,38%)] text-white h-11 px-6 rounded-xl shadow-sm transition-all"
+                className="bg-[hsl(var(--primary))] hover:bg-[hsl(var(--primary-hover))] text-white h-11 px-6 rounded-xl shadow-sm transition-all"
               >
                 {saving ? (
                   <>
@@ -303,7 +303,7 @@ const ProfileEdit = () => {
         <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <Shield className="w-6 h-6 text-cyan-700" />
+              <Shield className="w-6 h-6 text-[hsl(var(--primary))]" />
               <span>Data Sharing Consent</span>
             </CardTitle>
           </CardHeader>
@@ -357,7 +357,7 @@ const ProfileEdit = () => {
         <Card className="bg-white/90 backdrop-blur-sm rounded-3xl border-none shadow-lg mt-6">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <Bell className="w-6 h-6 text-cyan-700" />
+              <Bell className="w-6 h-6 text-[hsl(var(--primary))]" />
               <span>Email Notifications</span>
             </CardTitle>
           </CardHeader>
@@ -407,7 +407,7 @@ const ProfileEdit = () => {
             </div>
 
             {currentUser.role === 'Cardiology' && (
-              <div className="flex items-center justify-between p-4 bg-cyan-50/50 rounded-xl border border-cyan-100">
+              <div className="flex items-center justify-between p-4 bg-[hsl(var(--primary-soft))] rounded-xl border border-[hsl(var(--primary)/0.15)]">
                 <div>
                   <div className="font-semibold text-gray-800 text-sm">Weekly Reminder Digest</div>
                   <div className="text-xs text-gray-500 mt-1">
@@ -421,7 +421,7 @@ const ProfileEdit = () => {
                   disabled={sendingDigest}
                   variant="outline"
                   size="sm"
-                  className="ml-4 flex-shrink-0 rounded-lg border-cyan-200"
+                  className="ml-4 flex-shrink-0 rounded-lg border-[hsl(var(--primary)/0.25)]"
                 >
                   {sendingDigest ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   Send Now
